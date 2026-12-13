@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4003",
-  "versionCode": 18,
+  "versionName": "2.4004",
+  "versionCode": 19,
   "apkParts": [
     "SardarAI.apk.b64.001",
     "SardarAI.apk.b64.002",
@@ -12,6 +12,6 @@
     "SardarAI.apk.b64.008",
     "SardarAI.apk.b64.009"
   ],
-  "sha256": "e10b02382ae09b2317cbecb111f9669db6cc396bc2327121c0a6ac89a674b585",
-  "notes": "Update toast aur progress bar, auto download."
+  "sha256": "f9ffb15fc29e0fcefb86403bd1fcefaed8b803c6eb020065c37582bda6df4727",
+  "notes": "Server wali app: updates direct, install confirm nahi."
 }
