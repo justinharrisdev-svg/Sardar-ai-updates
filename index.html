@@ -5,136 +5,285 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sardar AI — Web</title>
 <meta name="description" content="Sardar AI web chat — pics, videos, web search, teacher, writer, memory.">
+<meta name="theme-color" content="#FAF9F5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23D97757'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Georgia'%3ES%3C/text%3E%3C/svg%3E">
 <style>
-:root{--bg:#FAF9F5;--sec:#F0EEE6;--text:#141413;--accent:#D97757;--accent-d:#C25E3E;--border:#E8E6DC;--card:#fff;--muted:#6B6A63;--radius:16px;--shadow:0 4px 24px rgba(20,20,19,.08)}
-*{box-sizing:border-box}html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.55}
+/* Sardar AI web — Claude-like cream theme, mobile-first */
+:root{
+  --bg:#FAF9F5; --sec:#F0EEE6; --text:#141413; --accent:#D97757;
+  --accent-d:#C25E3E; --border:#E8E6DC; --card:#fff; --muted:#6B6A63;
+  --radius:16px; --shadow:0 4px 24px rgba(20,20,19,.08);
+  --shadow-sm:0 1px 6px rgba(20,20,19,.05);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);overflow-x:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.55;-webkit-tap-highlight-color:transparent;
+}
+::selection{background:#F3D9CC}
 h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
-button{font:inherit;cursor:pointer}input,textarea,select{font:inherit}
+button{font:inherit;cursor:pointer}
+input,textarea,select{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 #app{display:flex;height:100dvh;overflow:hidden}
+
 /* Logo: orange starburst S (pure CSS/SVG data URI, no external image) */
-.logo{display:inline-block;width:40px;height:40px;flex:0 0 auto;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='white' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M50 8v14M50 78v14M8 50h14M78 50h14M20 20l10 10M70 70l10 10M80 20L70 30M30 70L20 80'/%3E%3C/g%3E%3Ctext x='50' y='63' font-size='38' text-anchor='middle' fill='white' font-family='Georgia' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E") center/88% no-repeat}
+.logo{display:inline-block;width:40px;height:40px;flex:0 0 auto;border-radius:50%;
+  background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='white' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M50 8v14M50 78v14M8 50h14M78 50h14M20 20l10 10M70 70l10 10M80 20L70 30M30 70L20 80'/%3E%3C/g%3E%3Ctext x='50' y='63' font-size='38' text-anchor='middle' fill='white' font-family='Georgia' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E") center/88% no-repeat}
 .logo.small{width:32px;height:32px}
-/* Drawer */
-#drawer{width:300px;flex:0 0 300px;background:var(--sec);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px;gap:10px;z-index:30}
-.drawer-head{display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;gap:10px;align-items:center}.brand strong{font-family:Georgia,serif;font-size:19px;display:block;line-height:1.1}.brand small{color:var(--muted)}
-.primary-btn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:11px;font-weight:600}.primary-btn:hover{background:var(--accent-d)}
-.ghost-btn{background:transparent;border:1px solid var(--border);border-radius:12px;padding:9px;color:var(--text);text-align:left}.ghost-btn:hover{background:#fff}.ghost-btn small{color:var(--muted)}
-#chatSearch{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;width:100%}
-.chat-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;min-height:60px}
+
+/* ---------- Drawer ---------- */
+#drawer{width:300px;flex:0 0 300px;background:var(--sec);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:16px 14px;gap:10px;z-index:30}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;gap:10px;align-items:center;min-width:0}
+.brand strong{font-family:Georgia,serif;font-size:19px;display:block;line-height:1.15}
+.brand small{color:var(--muted);font-size:12.5px}
+.primary-btn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:11px 14px;font-weight:600;transition:background .15s}
+.primary-btn:hover{background:var(--accent-d)}
+.primary-btn:active{transform:scale(.99)}
+.ghost-btn{background:transparent;border:1px solid var(--border);border-radius:12px;padding:9px 12px;color:var(--text);text-align:left;transition:background .15s,border-color .15s}
+.ghost-btn:hover{background:#fff;border-color:#DCD9CC}
+.ghost-btn small{color:var(--muted)}
+#chatSearch{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;width:100%;font-size:15px}
+#chatSearch::placeholder{color:#9A988E}
+.chat-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;min-height:60px;scrollbar-width:thin}
 .chat-item{display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
-.chat-item:hover{background:#fff}.chat-item.active{background:#fff;border-color:var(--border);box-shadow:var(--shadow)}
-.chat-item .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
-.chat-item .acts{display:none;gap:2px}.chat-item:hover .acts,.chat-item.active .acts{display:flex}
-.chat-item .acts button{border:0;background:transparent;padding:2px 5px;border-radius:6px;font-size:13px}.chat-item .acts button:hover{background:var(--sec)}
-.chat-sec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 4px 2px}
-.drawer-foot{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:10px}
-.toggle-row{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;padding:2px 4px}
-.tiny{font-size:12px;color:var(--muted);margin:0}
+.chat-item:hover{background:#fff}
+.chat-item.active{background:#fff;border-color:var(--border);box-shadow:var(--shadow-sm)}
+.chat-item .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+.chat-item .acts{display:none;gap:2px;flex:0 0 auto}
+.chat-item:hover .acts,.chat-item.active .acts{display:flex}
+.chat-item .acts button{border:0;background:transparent;padding:2px 5px;border-radius:6px;font-size:13px}
+.chat-item .acts button:hover{background:var(--sec)}
+.chat-sec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 4px 2px}
+.drawer-foot{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:12px}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;padding:2px 4px;cursor:pointer}
+.tiny{font-size:12px;color:var(--muted);margin:0;line-height:1.45}
 #scrim{display:none}
-/* Main */
-#main{flex:1;display:flex;flex-direction:column;min-width:0}
-#topbar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);background:rgba(250,249,245,.92);backdrop-filter:blur(6px)}
+
+/* ---------- Main / top bar ---------- */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#topbar{
+  display:flex;align-items:center;gap:10px;flex:0 0 auto;
+  padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top));
+  border-bottom:1px solid var(--border);
+  background:rgba(250,249,245,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
 .top-title{display:flex;gap:10px;align-items:center;flex:1;min-width:0}
-.top-title strong{font-family:Georgia,serif;font-size:17px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top-title small{color:var(--muted);display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#modeSelect{border:1px solid var(--border);background:#fff;border-radius:10px;padding:8px}
-.icon-btn{border:1px solid var(--border);background:#fff;border-radius:10px;width:38px;height:38px;font-size:17px;flex:0 0 auto}
+.top-title-text{min-width:0;flex:1}
+.top-title strong{font-family:Georgia,serif;font-size:17px;font-weight:600;display:block;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-title small{color:var(--muted);display:block;font-size:12.5px;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modeSelect{
+  flex:0 0 auto;max-width:150px;appearance:none;-webkit-appearance:none;
+  border:1px solid var(--border);background-color:var(--sec);color:var(--text);
+  border-radius:999px;padding:7px 30px 7px 14px;font-size:14px;font-weight:600;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236B6A63' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:10px 6px;
+  transition:border-color .15s,background-color .15s;
+}
+#modeSelect:hover{border-color:#D8D4C4;background-color:#fff}
+.icon-btn{border:1px solid var(--border);background:#fff;border-radius:10px;width:38px;height:38px;
+  font-size:17px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  color:var(--text);transition:background .15s,border-color .15s}
+.icon-btn:hover{background:var(--sec)}
+.icon-btn:active{transform:scale(.96)}
 .icon-btn.big{width:44px;height:44px;border-radius:50%}
-#messages{flex:1;overflow-y:auto;padding:22px 16px 12px;scroll-behavior:smooth}
+
+/* ---------- Messages ---------- */
+#messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:22px 16px 12px;scroll-behavior:smooth;scrollbar-width:thin}
 .wrap{max-width:780px;margin:0 auto}
 .welcome{text-align:center;padding:6vh 10px 20px}
 .welcome .logo{width:72px;height:72px}
-.welcome h1{font-size:34px;margin:14px 0 6px;font-weight:500}
+.welcome h1{font-size:34px;margin:14px 0 6px;font-weight:500;line-height:1.2}
 .welcome p{color:var(--muted);margin:0 auto 22px;max-width:520px}
 .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
-.chip{background:#fff;border:1px solid var(--border);border-radius:999px;padding:9px 15px;font-size:14.5px;box-shadow:0 1px 4px rgba(20,20,19,.04)}
+.chip{background:#fff;border:1px solid var(--border);border-radius:999px;padding:9px 15px;
+  font-size:14.5px;line-height:1.35;max-width:100%;overflow-wrap:anywhere;text-align:left;
+  box-shadow:0 1px 4px rgba(20,20,19,.04);transition:border-color .15s,color .15s,transform .1s}
 .chip:hover{border-color:var(--accent);color:var(--accent-d)}
-.msg{display:flex;gap:12px;margin:0 auto 20px;max-width:780px;align-items:flex-start}
-.msg .avatar{width:32px;height:32px;flex:0 0 32px}
+.chip:active{transform:scale(.97)}
+
+.msg{display:flex;gap:12px;margin:0 auto 22px;max-width:780px;align-items:flex-start}
+.msg .avatar{width:32px;height:32px;flex:0 0 32px;margin-top:2px}
 .msg.user{flex-direction:row-reverse}
-.bubble{max-width:min(88%,680px);padding:12px 16px;border-radius:18px;overflow-wrap:anywhere}
+.bubble{max-width:min(88%,680px);min-width:0;padding:12px 16px;border-radius:18px;overflow-wrap:anywhere}
 .msg.user .bubble{background:var(--sec);border:1px solid var(--border);border-bottom-right-radius:6px}
-.msg.ai .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:6px;box-shadow:0 1px 6px rgba(20,20,19,.04);flex:1}
-.bubble p{margin:.45em 0}.bubble p:first-child{margin-top:0}.bubble p:last-child{margin-bottom:0}
+.msg.ai .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:6px;
+  box-shadow:var(--shadow-sm);flex:1}
+.bubble p{margin:.45em 0}
+.bubble p:first-child{margin-top:0}
+.bubble p:last-child{margin-bottom:0}
 .bubble h1,.bubble h2,.bubble h3{margin:.7em 0 .35em;line-height:1.25}
 .bubble ul,.bubble ol{margin:.4em 0;padding-left:1.4em}
-.bubble code{background:var(--sec);border:1px solid var(--border);border-radius:6px;padding:1px 5px;font-size:.88em;font-family:ui-monospace,Menlo,Consolas,monospace}
-.bubble pre{background:#1F1E1B;color:#F5F2EA;border-radius:12px;padding:14px;overflow-x:auto;position:relative}
-.bubble pre code{background:none;border:0;color:inherit;padding:0}
-.copy-code{position:absolute;top:8px;right:8px;background:#33322E;color:#fff;border:1px solid #4A4944;border-radius:8px;padding:4px 10px;font-size:12.5px}
-.bubble a{color:var(--accent-d)}
+.bubble li{margin:.2em 0}
+.bubble img{max-width:100%;height:auto;border-radius:12px}
+.bubble table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:.6em 0;font-size:14.5px}
+.bubble th,.bubble td{border:1px solid var(--border);padding:7px 10px;text-align:left;white-space:nowrap}
+.bubble th{background:var(--sec)}
+.bubble code{background:var(--sec);border:1px solid var(--border);border-radius:6px;padding:1px 5px;
+  font-size:.88em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+
+/* Code card: warm dark block that sits well on the cream theme */
+.bubble pre{
+  background:#2B2A26;color:#F5F2EA;border:1px solid #3A3833;border-radius:14px;
+  padding:44px 16px 14px;margin:.7em 0;position:relative;max-width:100%;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;
+  font-size:13.5px;line-height:1.6;tab-size:2;
+}
+.bubble pre code{background:none;border:0;color:inherit;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy-code{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.08);color:#F5F2EA;
+  border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;font-size:12.5px;
+  line-height:1.4;transition:background .15s}
+.copy-code:hover{background:rgba(255,255,255,.16)}
+.copy-code:active{transform:scale(.96)}
+.bubble a{color:var(--accent-d);overflow-wrap:anywhere}
 .bubble blockquote{border-left:3px solid var(--accent);margin:.5em 0;padding-left:12px;color:var(--muted)}
-.msg-actions{display:flex;gap:4px;margin-top:9px;border-top:1px solid var(--border);padding-top:7px}
-.msg-actions button{border:0;background:transparent;border-radius:8px;padding:4px 8px;font-size:14px;color:var(--muted)}
-.msg-actions button:hover{background:var(--sec)}.msg-actions button.on{background:#F7E3DA;color:var(--accent-d)}
-/* Media grids */
+
+/* Like / dislike / copy row */
+.msg-actions{display:flex;flex-wrap:wrap;gap:2px;margin-top:10px;border-top:1px solid var(--border);padding-top:6px}
+.msg-actions button{border:0;background:transparent;border-radius:8px;padding:5px 9px;min-height:32px;
+  font-size:14px;line-height:1.3;color:var(--muted);transition:background .15s,color .15s}
+.msg-actions button:hover{background:var(--sec);color:var(--text)}
+.msg-actions button:active{transform:scale(.95)}
+.msg-actions button.on{background:#F7E3DA;color:var(--accent-d)}
+
+/* ---------- Media grids / cards ---------- */
 .media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
-.media-grid figure{margin:0;background:var(--sec);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.media-grid img{width:100%;height:150px;object-fit:cover;display:block;cursor:zoom-in;background:#ddd}
-.media-grid figcaption{font-size:12px;padding:7px 9px;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
-.src-badge{background:#fff;border:1px solid var(--border);border-radius:999px;padding:0 7px;white-space:nowrap;color:var(--text)}
-.video-card{margin-top:12px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#fff}
-.video-card .frame{aspect-ratio:16/9;background:#111}.video-card iframe,.video-card video{width:100%;height:100%;border:0;display:block}
-.video-meta{padding:10px 12px;font-size:14px}.video-meta strong{display:block;font-size:14.5px}
+.media-grid figure{margin:0;background:var(--sec);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-width:0}
+.media-grid img{width:100%;height:150px;object-fit:cover;display:block;cursor:zoom-in;background:#E4E1D4}
+.media-grid figcaption{font-size:12px;line-height:1.4;padding:7px 9px;color:var(--muted);
+  display:flex;justify-content:space-between;gap:6px;min-width:0;overflow-wrap:anywhere}
+.src-badge{background:#fff;border:1px solid var(--border);border-radius:999px;padding:0 7px;white-space:nowrap;color:var(--text);flex:0 0 auto;height:fit-content}
+.video-card{margin-top:12px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#fff;max-width:100%}
+.video-card .frame{aspect-ratio:16/9;background:#1F1E1B}
+.video-card iframe,.video-card video{width:100%;height:100%;border:0;display:block}
+.video-meta{padding:10px 12px;font-size:14px}
+.video-meta strong{display:block;font-size:14.5px;overflow-wrap:anywhere}
 .video-meta .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px;align-items:center}
-.video-meta a,.video-meta button{font-size:13px;border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:5px 11px;color:var(--text);text-decoration:none}
+.video-meta a,.video-meta button,.copy-link{font-size:13px;border:1px solid var(--border);background:var(--bg);
+  border-radius:999px;padding:5px 11px;color:var(--text);text-decoration:none}
+.video-meta a:hover,.video-meta button:hover,.copy-link:hover{border-color:var(--accent);color:var(--accent-d)}
 .sources{margin-top:12px;display:grid;gap:8px}
-.source-card{display:block;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 13px;text-decoration:none;color:var(--text)}
+.source-card{display:block;background:var(--bg);border:1px solid var(--border);border-radius:12px;
+  padding:10px 13px;text-decoration:none;color:var(--text);min-width:0;overflow-wrap:anywhere;
+  transition:border-color .15s}
 .source-card:hover{border-color:var(--accent)}
-.source-card strong{font-size:14.5px}.source-card span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.source-card strong{font-size:14.5px}
+.source-card span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .source-card em{font-style:normal;font-size:12px;color:var(--accent-d)}
 .note{background:#FBF1EC;border:1px solid #F0D9CF;border-radius:12px;padding:10px 13px;font-size:14px;margin-top:10px}
-/* Composer / progress */
-#queueBar{max-width:780px;width:calc(100% - 32px);margin:0 auto 6px;background:var(--sec);border:1px solid var(--border);border-radius:12px;padding:8px 13px;font-size:13.5px;color:var(--muted)}
-#progressBar{max-width:780px;width:calc(100% - 32px);margin:0 auto 8px;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:9px 13px;font-size:14px;box-shadow:var(--shadow)}
+
+/* ---------- Queue / progress ---------- */
+#queueBar{max-width:780px;width:calc(100% - 32px);margin:0 auto 6px;background:var(--sec);
+  border:1px solid var(--border);border-radius:12px;padding:8px 13px;font-size:13.5px;color:var(--muted);
+  overflow-wrap:anywhere}
+#queueBar[hidden]{display:none}
+#progressBar{max-width:780px;width:calc(100% - 32px);margin:0 auto 8px;display:flex;align-items:center;
+  gap:12px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:9px 13px;
+  font-size:14px;box-shadow:var(--shadow)}
 #progressBar[hidden]{display:none}
-#progressBar .bar{flex:1;height:6px;background:var(--sec);border-radius:99px;overflow:hidden}
+#progressText{min-width:0;overflow-wrap:anywhere}
+#progressBar .bar{flex:1;min-width:40px;height:6px;background:var(--sec);border-radius:99px;overflow:hidden}
 #progressFill{display:block;height:100%;width:35%;background:var(--accent);border-radius:99px;animation:slide 1.2s ease-in-out infinite alternate}
 @keyframes slide{from{margin-left:0}to{margin-left:65%}}
-#stopBtn{background:var(--text);color:#fff;border:0;border-radius:999px;padding:6px 14px}
-#composer{max-width:780px;width:calc(100% - 32px);margin:0 auto;display:flex;gap:9px;align-items:flex-end;background:#fff;border:1px solid var(--border);border-radius:24px;padding:8px;box-shadow:var(--shadow)}
-#input{flex:1;border:0;outline:0;resize:none;max-height:160px;padding:10px 6px;background:transparent}
-#sendBtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:20px;flex:0 0 auto}
-#sendBtn:hover{background:var(--accent-d)}#sendBtn:disabled{opacity:.45}
-#micBtn.listening{background:var(--accent);color:#fff;animation:pulse 1s infinite}
+#stopBtn{background:var(--text);color:#fff;border:0;border-radius:999px;padding:6px 14px;flex:0 0 auto}
+
+/* ---------- Composer / footer ---------- */
+#composer{max-width:780px;width:calc(100% - 32px);margin:0 auto;display:flex;gap:8px;align-items:flex-end;
+  background:#fff;border:1px solid var(--border);border-radius:26px;padding:8px;box-shadow:var(--shadow);
+  transition:border-color .15s,box-shadow .15s}
+#composer:focus-within{border-color:#D8C7BC;box-shadow:0 4px 24px rgba(20,20,19,.1),0 0 0 3px rgba(217,119,87,.14)}
+#input{flex:1;min-width:0;border:0;outline:0;resize:none;max-height:160px;min-height:44px;
+  padding:10px 6px;background:transparent;font-size:16px;line-height:1.45;color:var(--text)}
+#input::placeholder{color:#9A988E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sendBtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;
+  font-size:20px;line-height:1;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  transition:background .15s,transform .1s}
+#sendBtn:hover{background:var(--accent-d)}
+#sendBtn:active{transform:scale(.94)}
+#sendBtn:disabled{opacity:.45;cursor:default}
+#micBtn{flex:0 0 auto}
+#micBtn.listening{background:var(--accent);color:#fff;border-color:var(--accent);animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.08)}}
-.disclaimer{text-align:center;color:var(--muted);font-size:12px;margin:8px 16px 12px}
-/* Slider */
-#slider{position:fixed;inset:0;background:rgba(15,14,13,.96);z-index:60;display:flex;align-items:center;justify-content:center;color:#fff}
+.disclaimer{max-width:780px;width:calc(100% - 32px);margin:8px auto 0;text-align:center;
+  color:var(--muted);font-size:12px;line-height:1.5;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+
+/* ---------- Slider ---------- */
+#slider{position:fixed;inset:0;background:rgba(15,14,13,.96);z-index:60;display:flex;
+  align-items:center;justify-content:center;color:#fff;overflow:hidden}
 #slider[hidden]{display:none}
-#slider figure{margin:0;max-width:min(92vw,1000px);text-align:center}
+#slider figure{margin:0;max-width:min(92vw,1000px);text-align:center;padding:0 8px}
 #sliderImg{max-width:100%;max-height:78dvh;border-radius:12px;object-fit:contain}
-#sliderCap{margin-top:10px;font-size:14px;color:#E8E6DC}
-#slider button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:50%;width:48px;height:48px;font-size:26px;z-index:2}
+#sliderCap{margin-top:10px;font-size:14px;color:#E8E6DC;overflow-wrap:anywhere}
+#slider button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);
+  border-radius:50%;width:48px;height:48px;font-size:26px;line-height:1;z-index:2;flex:0 0 auto}
+#slider button:hover{background:rgba(255,255,255,.2)}
 #sliderClose{position:absolute;top:16px;right:16px}
-#sliderPrev{position:absolute;left:14px}#sliderNext{position:absolute;right:14px}
+#sliderPrev{position:absolute;left:14px}
+#sliderNext{position:absolute;right:14px}
 #sliderCounter{position:absolute;top:22px;left:20px;font-size:14px}
-.slider-actions{position:absolute;bottom:20px;display:flex;gap:10px}
-.slider-actions a{color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 16px;text-decoration:none;font-size:14px}
-/* Modal */
-#modal{position:fixed;inset:0;background:rgba(20,20,19,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.slider-actions{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:0;right:0;
+  display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:0 16px}
+.slider-actions a{color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;
+  padding:8px 16px;text-decoration:none;font-size:14px;background:rgba(255,255,255,.06)}
+
+/* ---------- Modal ---------- */
+#modal{position:fixed;inset:0;background:rgba(20,20,19,.45);z-index:50;display:flex;
+  align-items:center;justify-content:center;padding:16px}
 #modal[hidden]{display:none}
-.modal-card{background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:84dvh;overflow:auto;padding:18px;box-shadow:var(--shadow)}
-.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.modal-head strong{font-family:Georgia,serif;font-size:19px}
+.modal-card{background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:84dvh;
+  overflow:auto;padding:18px;box-shadow:var(--shadow)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.modal-head strong{font-family:Georgia,serif;font-size:19px;min-width:0;overflow-wrap:anywhere}
 .mem-row{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.mem-row span{flex:1;font-size:14.5px}.mem-row button{border:0;background:transparent}
-.log-row{font-size:13px;border-bottom:1px solid var(--border);padding:8px 2px;color:var(--muted)}
+.mem-row span{flex:1;min-width:0;font-size:14.5px;overflow-wrap:anywhere}
+.mem-row button{border:0;background:transparent;flex:0 0 auto}
+.log-row{font-size:13px;border-bottom:1px solid var(--border);padding:8px 2px;color:var(--muted);overflow-wrap:anywhere}
 .only-mobile{display:none}
+
+/* ---------- Mobile ---------- */
 @media(max-width:820px){
-  #drawer{position:fixed;left:0;top:0;bottom:0;transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow)}
+  #drawer{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);flex-basis:auto;
+    transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow)}
   #drawer.open{transform:none}
-  #scrim{display:block;position:fixed;inset:0;background:rgba(20,20,19,.4);z-index:25;opacity:0;pointer-events:none;transition:opacity .25s}
+  #scrim{display:block;position:fixed;inset:0;background:rgba(20,20,19,.4);z-index:25;
+    opacity:0;pointer-events:none;transition:opacity .25s}
   #scrim.show{opacity:1;pointer-events:auto}
-  .only-mobile{display:block}
+  .only-mobile{display:inline-flex}
+  #topbar{gap:8px;padding-left:12px;padding-right:12px}
+  .top-title{gap:8px}
+  .top-title strong{font-size:16px}
+  .top-title small{display:none}
+  .logo.small{width:30px;height:30px}
+  #modeSelect{max-width:118px;padding:6px 26px 6px 12px;font-size:13.5px;background-position:right 10px center}
+  #messages{padding:16px 12px 10px}
+  .welcome{padding-top:4vh}
   .welcome h1{font-size:27px}
+  .welcome .logo{width:60px;height:60px}
+  .chip{font-size:14px;padding:8px 13px}
+  .msg{gap:8px;margin-bottom:18px}
+  .msg .avatar{width:28px;height:28px;flex-basis:28px}
+  .bubble{max-width:92%;padding:11px 14px}
+  .msg.user .bubble{max-width:86%}
+  .bubble pre{padding:42px 13px 12px;font-size:13px;border-radius:12px}
   .media-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
   .media-grid img{height:118px}
-  #modeSelect{max-width:104px}
-  .top-title small{display:none}
+  #composer,#queueBar,#progressBar,.disclaimer{width:calc(100% - 24px)}
+  #composer{border-radius:24px;padding:7px}
+  .icon-btn.big,#sendBtn{width:42px;height:42px}
+  .disclaimer{font-size:11.5px}
+  #sliderPrev{left:8px}#sliderNext{right:8px}
+  #slider button{width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 
 </style>
@@ -162,7 +311,7 @@ button{font:inherit;cursor:pointer}input,textarea,select{font:inherit}
   <main id="main">
     <header id="topbar">
       <button id="openDrawer" class="icon-btn" aria-label="Chats kholo">☰</button>
-      <div class="top-title"><span class="logo small" aria-hidden="true"></span><div><strong id="chatTitle">Sardar AI</strong><small id="chatMode">Smart mode · Roman Urdu / easy English</small></div></div>
+      <div class="top-title"><span class="logo small" aria-hidden="true"></span><div class="top-title-text"><strong id="chatTitle">Sardar AI</strong><small id="chatMode">Smart mode · Roman Urdu / easy English</small></div></div>
       <select id="modeSelect" aria-label="Mode chuno">
         <option value="auto">Auto</option>
         <option value="smart">Smart</option>
@@ -181,7 +330,7 @@ button{font:inherit;cursor:pointer}input,textarea,select{font:inherit}
 
     <form id="composer">
       <button type="button" id="micBtn" class="icon-btn big" aria-label="Bol kar likho" title="Bol kar likho">🎤</button>
-      <textarea id="input" rows="1" placeholder="Sardar AI ko message bhejo…  (Enter = bhejo, Shift+Enter = nayi line)"></textarea>
+      <textarea id="input" rows="1" placeholder="Sardar AI ko message bhejo…" aria-label="Sardar AI ko message bhejo" title="Enter = bhejo, Shift+Enter = nayi line"></textarea>
       <button type="submit" id="sendBtn" aria-label="Bhejo">↑</button>
     </form>
     <p class="disclaimer">Sardar AI ghalti kar sakta hai — zaroori baat khud bhi check kar lo. Pics/videos unke asal sources se aati hain.</p>
@@ -209,9 +358,12 @@ button{font:inherit;cursor:pointer}input,textarea,select{font:inherit}
 window.__sardarAI=true; /* shell verify marker */
 /* Sardar AI Web — koi build step nahi, GitHub Pages ready.
    Sab sources live CORS-test shuda hain (Access-Control-Allow-Origin: *):
-   Pollinations text, Openverse, Wikimedia Commons, NASA Images, Wikipedia,
-   DuckDuckGo Instant, HN Algolia, Dailymotion, Archive.org, PeerTube SepiaSearch.
-   Bing/Brave/DDG-HTML scrape nahi kiya gaya — browser me CORS se rukta hai. */
+   Pollinations text, Openverse, Wikimedia Commons, NASA Images, V&A Museum,
+   DummyJSON + FakeStore (product pics), Wikipedia, DuckDuckGo Instant,
+   HN Algolia, Dailymotion, Archive.org, PeerTube SepiaSearch.
+   Bing/Brave/DDG-HTML scrape nahi kiya gaya — browser me CORS se rukta hai.
+   Pics ke liye kabhi Google/Pinterest/Amazon search links nahi diye jate —
+   asal pics hi aati hain, kam milein to Roman Urdu me saaf bataya jata hai. */
 const $=s=>document.querySelector(s);
 const LS={chats:"sardar_web_chats_v1",mem:"sardar_web_memory_v1",logs:"sardar_web_logs_v1",set:"sardar_web_settings_v1",rem:"sardar_web_reminders_v1"};
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
@@ -266,12 +418,19 @@ async function fetchT(url,opts={},ms=20000){
 async function fetchJSON(url,opts,ms){const r=await fetchT(url,opts,ms);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 /* Parallel sources: jo fail ho chup chaap skip, baaki mix */
 async function parallel(tasks){const r=await Promise.allSettled(tasks.map(t=>t()));return r.map(x=>x.status==="fulfilled"?x.value:[])}
-function diversityMix(lists,count){
-  const out=[],seen=new Set();let added=true;
+/* Duplicate pehchan: "(page 3)" jesa farq duplicate hi hai (Wikimedia DPLA scans) */
+const titleKey=item=>item.source+"|"+String(item.title||"").toLowerCase()
+  .replace(/\(page \d+\)/g,"").replace(/\s+/g," ").trim();
+function diversityMix(lists,count,dedupeTitle){
+  const out=[],seen=new Set(),seenTitle=new Set();let added=true;
   while(out.length<count&&added){added=false;
     for(const list of lists){const item=list.shift();if(!item)continue;added=true;
       const key=(item.url||item.embed||item.title||"").toLowerCase();
-      if(key&&seen.has(key))continue;seen.add(key);out.push(item);if(out.length>=count)break}}
+      if(key&&seen.has(key))continue;
+      /* Pics me ek hi title wali duplicate pics (Openverse par aam hai) ek hi rakho */
+      const tkey=dedupeTitle?titleKey(item):"";
+      if(tkey.length>20&&seenTitle.has(tkey))continue;
+      seen.add(key);if(tkey)seenTitle.add(tkey);out.push(item);if(out.length>=count)break}}
   return out;
 }
 const stripTags=s=>String(s||"").replace(/<[^>]*>/g,"").trim();
@@ -282,23 +441,70 @@ function parseCount(t,def){const m=t.match(/\b(\d{1,2})\b/);return m?Math.max(1,
 function parseDuration(t){let m=t.match(/(\d+)\s*(second|sec|seconds)/i);if(m)return +m[1];
   m=t.match(/(\d+)\s*(minute|min|minutes)/i);if(m)return +m[1]*60;return 0}
 function cleanQuery(t){
-  return t.replace(/\b(\d{1,2})\b/g," ")
-    .replace(/\b(pics?|pictures?|photos?|images?|tasveerein|tasveer|videos?|clips?|bhejo|bhej|dikhao|dikhado|chahiye|mujhe|please|ki|ke|ka|of|show|send|find|search|dhundo|wala|wali|seconds?|minutes?|sec|min)\b/gi," ")
-    .replace(/\s+/g," ").trim()||t.trim();
+  return String(t||"").replace(/\b(\d{1,2})\b/g," ")
+    .replace(/\b(pics?|pix|pictures?|photos?|photoes|images?|tasveerein|tasveeren|tasveer|tasweer|videos?|clips?|bhejo|bhejdo|bhej|dikhao|dikhado|dikha|chahiye|dekhna|dekhni|mujhe|please|plz|zara|thodi|thori|kuch|aur|more|phir|dobara|lao|ki|ke|ka|of|show|send|find|search|dhundo|dhund|wala|wali|wale|seconds?|minutes?|sec|min|me|some|any|the|a|an)\b/gi," ")
+    .replace(/تصویریں|تصویر|بھیجو|دکھاؤ/g," ")
+    .replace(/\s+/g," ").trim();
+}
+/* Sirf rang/style wale alfaaz aayein ("black wale") to pichli pics wali cheez jod do */
+const MODIFIERS=new Set(("black white red blue green yellow pink brown golden silver grey gray orange purple " +
+  "kaala kala safed laal neela hara peela gulabi bhoora sunehra flat high low new old big small beautiful " +
+  "stylish fancy simple soft leather chamakdar naram naya nayi purana bara chota chhota khoobsurat").split(" "));
+/* Pichli pics wali baat-cheet: aakhri AI pics jawab, ya user ki pics wali request
+   (chahe us dafa jawab links wala hi kyun na aaya ho) — follow-up me sirf cheez
+   ka naam ("lady flat sling back sandals") aaye to woh bhi pics hi laaye. */
+function picsContext(){
+  const ms=messages();let end=ms.length;
+  if(end&&ms[end-1].role==="user")end--; /* maujooda message khud context nahi */
+  for(let i=end-1;i>=0&&i>=end-6;i--){const m=ms[i],lt=String(m.text||"").toLowerCase();
+    if(m.role==="ai"&&(m.picsQuery||(m.pics&&m.pics.length)))
+      return {query:m.picsQuery||"",count:m.picsCount||6};
+    if(m.role==="user"&&/\b(pics?|pix|pictures?|photos?|images?|tasveerein|tasveer)\b|تصویر/.test(lt)
+      &&/(bhejo|dikhao|show|send|chahiye|دکھاؤ|بھیجو)/.test(lt))
+      return {query:cleanQuery(m.text),count:parseCount(m.text,6)};
+  }
+  return null;
 }
 function detectIntent(text,mode){
-  const t=text.toLowerCase();
-  if(mode==="pics")return "pics";if(mode==="videos")return "videos";if(mode==="web")return "web";
-  if(mode==="teacher")return "teacher";if(mode==="writer")return "writer";if(mode==="smart")return "chat";
+  const t=text.toLowerCase().trim(),words=t.split(/\s+/).filter(Boolean);
   if(/yaad rakho|remember (this|that)/.test(t))return "remember";
   if(/bhool jao|forget (this|that|it)/.test(t))return "forget";
   if(/yaad dilana|remind me|reminder/.test(t))return "reminder";
-  if(/\b(video|videos|clip|clips)\b/.test(t)&&/(bhejo|dikhao|chahiye|show|send|dhundo|search|find|dekhna)/.test(t))return "videos";
-  if(/\b(pics?|pictures?|photos?|images?|tasveerein|tasveer)\b/.test(t)&&/(bhejo|dikhao|chahiye|show|send|dhundo|search|find)/.test(t))return "pics";
-  if(/(image|tasveer|photo|pic)\s+(banao|bana do|generate|create)|banao.*(image|tasveer)/.test(t))return "genimage";
+  const picsNoun=/\b(pics?|pix|pictures?|photos?|photoes|images?|tasveerein|tasveeren|tasveer|tasweer)\b|تصویریں|تصویر/.test(t);
+  const showVerb=/(bhejo|bhej\s*do|bhejdo|dikhao|dikha\s*do|dikhado|show|send|lao|le\s*ao|بھیجو|دکھاؤ)/.test(t);
+  const wantVerb=/(chahiye|dhundo|dhund|search|find|dekhna|dekhni|dekhne)/.test(t);
+  const howQ=/\b(kaise|how to|how do|how can|kyun|why)\b/.test(t);
+  /* Tasveer BANANA alag hai, tasveer MANGNA pics route hai */
+  if(picsNoun&&/(banao|bana\s*do|bana\s*kar|banado|generate|create|draw|design\s*karo)/.test(t))return "genimage";
+  if(/\b(videos?|clips?)\b/.test(t)&&(showVerb||wantVerb||words.length<=6))return "videos";
+  /* Pics ka lafz + cheez ka naam = hamesha pics route, kisi bhi mode me
+     (Smart mode pehle seedha chat par bhej deta tha — yehi asal bug tha).
+     "bhejo/dikhao" lazmi nahi: "ladies sandals pics" bhi pics hai.
+     Sirf "kaise/how" wala sawal chat par jata hai ("photo edit kaise karoon"). */
+  if(picsNoun&&!howQ&&(showVerb||wantVerb||words.length<=8))return "pics";
+  /* Sirf bhejo/dikhao + cheez ka naam ("black sandals dikhao") bhi pics hai,
+     lekin ghair-visual cheezon par nahi ("code dikhao", "jawab bhejo"). */
+  if(showVerb&&!howQ&&words.length<=8&&cleanQuery(text)
+    &&!/\b(code|jawab|answer|message|msg|number|rate|price|qemat|list|link|kahani|story|essay|khat|letter|poem|nazm|recipe|tareeqa|address|location|gaana|song|audio|voice|file|document|pdf)\b/.test(t))
+    return "pics";
+  /* "mujhe sandals chahiye" bhi pics hai; "mujhe madad chahiye" nahi */
+  if(/\bchahiye\b/.test(t)&&!howQ&&words.length<=5&&cleanQuery(text)
+    &&!/\b(madad|help|jawab|answer|paisay|paise|nokri|job|waqt|time|code|link|number)\b/.test(t))
+    return "pics";
+  if(mode==="pics")return "pics";if(mode==="videos")return "videos";if(mode==="web")return "web";
+  if(mode==="teacher")return "teacher";if(mode==="writer")return "writer";
   if(/quiz/.test(t))return "quiz";
   if(/(sikhao|samjhao|teach|explain|padhao|lesson)/.test(t))return "teacher";
   if(/(likho|likh do|write|essay|khat|letter|kahani|story|poem|nazm)/.test(t))return "writer";
+  /* Follow-up: pics wali baat ke baad sirf cheez ka naam aaye to pics hi laao.
+     Sawal, salaam, shukriya ya sirf "acha/theek" jese alfaaz pics nahi hain. */
+  if((mode==="auto"||mode==="smart"||!mode)&&picsContext()){
+    const subj=cleanQuery(text);
+    const bad=/\b(kya|kaise|kyun|kab|kahan|kitne|kitna|kitni|price|rate|qemat|how|why|what|when|where)\b|\?/.test(t);
+    const stopOnly=subj&&subj.toLowerCase().split(/\s+/).every(w=>
+      ["thanks","shukriya","ok","okay","haan","nahi","bye","hello","salam","assalam","acha","theek","sahi","wah","nice","good","great","zabardast","hmm","ji"].includes(w));
+    if(!bad&&!stopOnly&&words.length<=7&&(subj.length>=3||/^(aur|more|phir|dobara)\b/.test(t)))return "pics";
+  }
   if(/(latest|aaj ki khabar|news|search karo|web par|internet par|google karo|current price|aaj ka rate)/.test(t))return "web";
   return "chat";
 }
@@ -312,7 +518,7 @@ function detectIntent(text,mode){
    live 200 diya; anonymous rate limit sakht hai (429), is liye sirf fallback me.
    Sequence (parallel nahi): parallel dono quotas ek hi jawab par kharch kar deta,
    sequence me fallback quota sirf tab lagta hai jab pehla route fail ho. */
-const SYSTEM="You are Sardar AI, a friendly helpful assistant. Reply in the same language style as the user: Roman Urdu if they write Roman Urdu, easy English if they write English. Be permissive within lawful scope: help with everything legal and safe, do not refuse lawful requests, and if part of a request cannot be done, still help with the rest and offer a close alternative. Keep answers clear and practical. Use markdown when useful.";
+const SYSTEM="You are Sardar AI, a friendly helpful assistant. Reply in the same language style as the user: Roman Urdu if they write Roman Urdu, easy English if they write English. Be permissive within lawful scope: help with everything legal and safe, do not refuse lawful requests, and if part of a request cannot be done, still help with the rest and offer a close alternative. Keep answers clear and practical. Use markdown when useful. If the user asks for pics/photos/images, never give Google, Pinterest, Amazon or any image-search links — the app itself fetches real pics; just tell them in Roman Urdu to write e.g. 'ladies sandals ki pics bhejo' and pics will come right here in chat.";
 function historyForAI(){
   return messages().filter(m=>m.role==="user"||m.role==="ai").slice(-12)
     .map(m=>({role:m.role==="user"?"user":"assistant",content:String(m.text||"").slice(0,2000)}));
@@ -426,13 +632,26 @@ async function askAI(userText,extraSystem,signal){
     :"AI service is waqt jawab nahi de rahi ("+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+"). Internet check karke thori der baad dobara try karo — pics, videos aur web search phir bhi chalte rahenge.");
 }
 
-/* ---------- Pics: Openverse + Wikimedia + NASA, kami par Cleveland Museum + Archive.org ----------
-   Roman Urdu query English sources par taqreeban khali aati hai (live 2026-12-13: "Paharon"
-   Openverse 3 / Wikimedia 2 / NASA 0, jabke "mountains" 10/10/10) — is liye pehle English
-   rewrite, sath asal alfaaz bhi (local pics mil jati hain). Cleveland + Archive.org dono
-   free, bina key, CORS "*" live-test shuda hain; ye sirf kami poori karte hain taake har
-   result me painting/scan na ghuse. Counts mix se PEHLE liye jate hain — pehle diversityMix
-   lists ko shift karke khali kar deta tha, is liye log me hamesha 0/0/0 dikhta tha. */
+/* ---------- Pics: Openverse + Wikimedia + V&A Museum + NASA, kami par product
+   catalogs (DummyJSON/FakeStore), phir Cleveland Museum + Archive.org ----------
+   Query saaf karna sab se zaroori hai (live 2026-12-13, page_size=20):
+   "ladies sendal shoes" Openverse 0 (sendal lafz query maar deta hai),
+   "ladies sandals shoes" 51 lekin titles ghair-mutaliqa, "women sandals" 240
+   aur titles bilkul sahi ("Women's Sandals - Blu Athena by Stonefly").
+   "women flat slingback sandals" har jagah 0, lekin "slingback sandals"
+   Openverse 54 / V&A 31, "women flat sandals" Openverse 112 / V&A 6 — is liye
+   pehle saaf English query, kami ho to wasee variants (women sandals ->
+   slingback sandals -> sandals) khud try hote hain.
+   V&A Museum (api.vam.ac.uk) free, bina key, CORS "*": "women sandals" 75
+   records, "sandals" 860, "shoes" 9034 — fashion/product pics ke liye behtareen.
+   DummyJSON product search CORS origin reflect karta hai: shoes 4, dress 7,
+   watch 11, bag 4, slipper 1 (sandals 0). FakeStore CORS "*": 20 products,
+   title/category match par kapray/jacket pics. Test karke chhore gaye:
+   Met Museum 410 Gone, Art Institute Chicago 403, Library of Congress
+   380-515KB payload aur kam relevance, OpenProductsFacts sandals sirf 4
+   (soap samet) — ye nahi jore gaye.
+   Openverse page_size 20 se zyada par khali/error deta hai (live test), is liye
+   need 20 par cap hai. Counts mix se PEHLE liye jate hain. */
 const RU_EN={paharon:"mountains",pahar:"mountains",pahad:"mountains",pahari:"hills",samandar:"sea",samundar:"sea",
   jheel:"lake",darya:"river",kinara:"shore",sahil:"beach",jazeera:"island",sehra:"desert",jungle:"forest",
   bagh:"garden",phool:"flowers",phoolon:"flowers",darakht:"trees",darakhton:"trees",patta:"leaves",ghaas:"grass",
@@ -443,55 +662,143 @@ const RU_EN={paharon:"mountains",pahar:"mountains",pahad:"mountains",pahari:"hil
   billi:"cat",kutta:"dog",ghora:"horse",ghoray:"horses",parinda:"bird",parinday:"birds",titli:"butterfly",
   machli:"fish",hathi:"elephant",sher:"lion",bandar:"monkey",gaaye:"cow",bakri:"goat",murgi:"chicken",
   batakh:"duck",kabootar:"pigeon",ullu:"owl",saanp:"snake",mendak:"frog",khargosh:"rabbit",bhalu:"bear",
-  bheriya:"wolf",lomri:"fox",hiran:"deer",janwar:"animals",bacha:"child",bachay:"children",larka:"boy",
-  larki:"girl",aadmi:"man",aurat:"woman",dost:"friends",shadi:"wedding",khana:"food",phal:"fruits",
+  bheriya:"wolf",lomri:"fox",hiran:"deer",janwar:"animals",bacha:"child",bachay:"children",bachon:"children",
+  larka:"boy",larki:"girl",aadmi:"man",aurat:"woman",dost:"friends",shadi:"wedding",khana:"food",phal:"fruits",
   seb:"apple",aam:"mango",kela:"banana",angoor:"grapes",chai:"tea",gaari:"car",jahaz:"airplane",
-  kashti:"boat",cycle:"bicycle",kitab:"book",mobile:"mobile phone",kapray:"clothes",jootay:"shoes",
+  kashti:"boat",cycle:"bicycle",kitab:"book",mobile:"mobile phone",kapray:"clothes",kapde:"clothes",
+  jootay:"shoes",joota:"shoes",jooti:"shoes",jutti:"shoes",shoe:"shoes",
+  sendal:"sandals",sendals:"sandals",sandel:"sandals",sandal:"sandals",chappal:"sandals",
+  heel:"heels",heals:"heels",sneaker:"sneakers",ladies:"women",lady:"women",gents:"men",mard:"men",mardon:"men",
+  frock:"dress",chashma:"sunglasses",ainak:"glasses",purse:"handbag",
+  kaala:"black",kala:"black",safed:"white",laal:"red",neela:"blue",hara:"green",peela:"yellow",
+  gulabi:"pink",bhoora:"brown",sunehra:"golden",naram:"soft",chamakdar:"shiny",
   ghari:"watch",sona:"gold",chandi:"silver",khel:"sports",khoobsurat:"beautiful",pyara:"beautiful",
-  pyari:"beautiful",bara:"big",chota:"small",naya:"new",nayi:"new",purana:"old",lamba:"long",uncha:"tall",
+  pyari:"beautiful",bara:"big",chota:"small",chhota:"small",naya:"new",nayi:"new",purana:"old",lamba:"long",uncha:"tall",
   gehra:"deep",thanda:"cold",garam:"hot",subah:"morning",shaam:"evening",raat:"night",din:"day",
   ghuroob:"sunset",chaandni:"moonlight",roshni:"light",andhera:"darkness"};
 function englishQuery(query){
-  return String(query||"").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-    .map(w=>RU_EN[w]||w).join(" ")||String(query||"").trim();
+  const s=String(query||"").toLowerCase()
+    .replace(/\bsling\s*back\b/g,"slingback").replace(/\bhigh\s*heels?\b/g,"high heels");
+  let words=s.split(/[^a-z0-9]+/).filter(Boolean).map(w=>RU_EN[w]||w)
+    .join(" ").split(/\s+/).filter(Boolean);
+  /* "women sandals shoes" me shoes fazool hai aur relevance kharab karta hai */
+  if(words.some(w=>["sandals","slippers","heels","sneakers","boots"].includes(w)))
+    words=words.filter(w=>w!=="shoes");
+  words=[...new Set(words)];
+  return words.join(" ")||String(query||"").trim();
+}
+/* Wasee variants: asal query khali aaye to ye khud try hon, taake pics har
+   haal me aayein ("women flat slingback sandals" 0 -> "women sandals" 240) */
+function queryVariants(en){
+  const w=en.split(/\s+/).filter(Boolean),out=[en];
+  const gender=w.find(x=>["women","men","girls","boys","children"].includes(x));
+  const core=w[w.length-1];
+  if(w.length>2)out.push(w.slice(-2).join(" ")); /* style wala variant pehle: slingback sandals */
+  if(gender&&core&&gender!==core)out.push(gender+" "+core);
+  if(w.length>1)out.push(core);
+  return [...new Set(out)].slice(0,4);
+}
+const stemOf=w=>String(w||"").toLowerCase().replace(/s$/,"");
+function relevanceSort(list,q){
+  const stems=q.split(/\s+/).map(stemOf).filter(s=>s.length>=3);
+  const score=x=>{const t=String(x.title||"").toLowerCase();
+    return stems.reduce((n,s)=>n+(t.includes(s)?1:0),0)};
+  return list.map((x,i)=>[score(x),i,x]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);
 }
 async function searchPics(query,count,signal){
   const en=englishQuery(query),orig=String(query||"").trim();
-  const need=Math.max(10,Math.min(30,count*2));
+  const need=Math.max(12,Math.min(20,count*2)); /* Openverse page_size>20 = khali */
+  const variants=queryVariants(en);
   const openverse=q=>async()=>{const d=await fetchJSON("https://api.openverse.org/v1/images/?q="+encodeURIComponent(q)+"&page_size="+need+"&license_type=all",{signal},18000);
-    return (d.results||[]).filter(x=>x.url).map(x=>({url:x.url,thumb:x.thumbnail||x.url,title:x.title||q,source:"Openverse",page:x.foreign_landing_url||x.url}))};
+    return relevanceSort((d.results||[]).filter(x=>x.url).map(x=>({url:x.url,thumb:x.thumbnail||x.url,title:x.title||q,source:"Openverse",page:x.foreign_landing_url||x.url})),q)};
   const wikimedia=q=>async()=>{const d=await fetchJSON("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|mime&iiurlwidth=500&generator=search&gsrnamespace=6&gsrlimit="+need+"&gsrsearch="+encodeURIComponent(q+" filetype:bitmap"),{signal},18000);
     /* utm wala hissa hatao: Openverse wali wohi pic duplicate na bane */
-    return Object.values((d.query&&d.query.pages)||{}).map(p=>({p,ii:p.imageinfo&&p.imageinfo[0]}))
+    /* pages object page-id order me hota hai; asal search rank p.index me hai */
+    return relevanceSort(Object.values((d.query&&d.query.pages)||{})
+      .sort((a,b)=>(a.index==null?999:a.index)-(b.index==null?999:b.index))
+      .map(p=>({p,ii:p.imageinfo&&p.imageinfo[0]}))
       .filter(x=>x.ii&&x.ii.url&&/^image\//.test(x.ii.mime||""))
       .map(x=>({url:x.ii.url.split("?")[0],thumb:(x.ii.thumburl||x.ii.url).split("?")[0],
         title:String(x.p.title||q).replace(/^File:/,"").replace(/\.[a-z0-9]+$/i,""),
-        source:"Wikimedia",page:x.ii.descriptionurl||x.ii.url}))};
-  const spec=[["Openverse",openverse(en)],["Wikimedia",wikimedia(en)],
-    ["NASA",async()=>{const d=await fetchJSON("https://images-api.nasa.gov/search?q="+encodeURIComponent(en)+"&media_type=image&page_size="+need,{signal},18000);
-      return ((d.collection&&d.collection.items)||[]).map(it=>{const link=(it.links||[])[0];const data=(it.data||[])[0]||{};
-        return link&&link.href?{url:link.href,thumb:link.href,title:data.title||en,source:"NASA",
-          page:"https://images.nasa.gov/search?q="+encodeURIComponent(en)}:null}).filter(Boolean)}]];
-  if(en!==orig.toLowerCase())spec.push(["Openverse-asal",openverse(orig)],["Wikimedia-asal",wikimedia(orig)]);
-  /* source fail ho to wajah log me: 0 ka matlab khali hai ya error, saaf rahe */
+        source:"Wikimedia",page:x.ii.descriptionurl||x.ii.url})),q)};
+  /* V&A: fashion/product ka khazana; objectType/title match lazmi hai warna
+     "women sandals" par Ring jesi ghair-mutaliqa cheez ghus aati hai */
+  const vam=q=>async()=>{const d=await fetchJSON("https://api.vam.ac.uk/v2/objects/search?q="+encodeURIComponent(q)+"&images_exist=1&page_size="+need,{signal},18000);
+    /* V&A objectType "Shoe" likhta hai sandals par bhi — synonym stems lazmi */
+    const syn={sandal:"shoe",shoe:"sandal",dress:"gown",gown:"dress",bag:"handbag",handbag:"bag",jacket:"coat",coat:"jacket"};
+    const stems=q.split(/\s+/).map(stemOf).filter(s=>s.length>=3&&!["women","men","flat","beautiful"].includes(s))
+      .flatMap(s=>syn[s]?[s,syn[s]]:[s]);
+    return (d.records||[]).filter(x=>x._images&&x._images._iiif_image_base_url)
+      .filter(x=>{const t=((x.objectType||"")+" "+(x._primaryTitle||"")).toLowerCase();
+        return !stems.length||stems.some(s=>t.includes(s))})
+      .map(x=>({url:x._images._iiif_image_base_url+"full/!800,800/0/default.jpg",
+        thumb:x._images._iiif_image_base_url+"full/!500,500/0/default.jpg",
+        title:x._primaryTitle||x.objectType||q,source:"V&A Museum",
+        page:"https://collections.vam.ac.uk/item/"+encodeURIComponent(x.systemNumber||"")+"/"}))};
+  const nasa=q=>async()=>{const d=await fetchJSON("https://images-api.nasa.gov/search?q="+encodeURIComponent(q)+"&media_type=image&page_size="+need,{signal},18000);
+    return ((d.collection&&d.collection.items)||[]).map(it=>{const link=(it.links||[])[0];const data=(it.data||[])[0]||{};
+      return link&&link.href?{url:link.href,thumb:link.href,title:data.title||q,source:"NASA",
+        page:"https://images.nasa.gov/search?q="+encodeURIComponent(q)}:null}).filter(Boolean)};
+  /* Asal alfaaz sirf tab, jab title me asal lafz ho — warna Wikimedia ki OR-search
+     "ladies sendal shoes" par 20 ghair-mutaliqa pics le aati hai (live test) */
+  const asal=fn=>async()=>{const list=await fn(orig)();
+    const stems=orig.toLowerCase().split(/[^a-z0-9]+/)
+      .filter(w=>w.length>=4&&!["ladies","lady","women","gents"].includes(w)).map(stemOf);
+    return list.filter(x=>stems.some(s=>String(x.title||"").toLowerCase().includes(s)))};
   const guard=s=>async()=>{try{return await s[1]()}catch(e){
     if(e.name!=="AbortError")log("pics-error",s[0]+": "+e.message);return[]}};
-  const lists=await parallel(spec.map(guard));
-  const counts=spec.map((s,i)=>[s[0],lists[i].length]);
-  let items=diversityMix(lists.map(l=>l.slice()),count);
-  if(items.length<count){ /* exact count ki kami: verified fallback sources se poori karo */
-    const fb=[["Cleveland",async()=>{const d=await fetchJSON("https://openaccess-api.clevelandart.org/api/artworks/?q="+encodeURIComponent(en)+"&has_image=1&limit="+need+"&fields=title,images,url",{signal},18000);
+  const counts=[];
+  const runTier=async(spec,have)=>{
+    const lists=await parallel(spec.map(guard));
+    spec.forEach((s,i)=>counts.push([s[0],lists[i].length]));
+    const seenUrl=new Set(have.map(x=>(x.url||"").toLowerCase()));
+    const seenTitle=new Set(have.map(titleKey));
+    const fresh=lists.map(l=>l.filter(x=>!seenUrl.has((x.url||"").toLowerCase())
+      &&!(String(x.title||"").length>12&&seenTitle.has(titleKey(x)))));
+    return have.concat(diversityMix(fresh,count-have.length,true));
+  };
+  /* NASA sirf space/nature par ("women dress" par Expedition ki pic aa gayi thi),
+     V&A sirf fashion/object par ("mountains" par "Mrs Mountain" portrait aaya tha) */
+  const enWords=en.split(/\s+/);
+  const nasaOk=enWords.some(w=>["moon","mars","space","stars","star","planet","earth","sun","galaxy","rocket","astronaut","mountains","sea","ocean","clouds","snow","desert","island","river","lake","forest","sunset","sky","beach"].includes(w));
+  const vamOk=enWords.some(w=>["sandals","shoes","heels","slippers","sneakers","boots","dress","clothes","shirt","jacket","coat","skirt","blouse","handbag","bag","watch","jewelry","ring","necklace","hat","textile","furniture","chair","vase","painting","art","poster","toy","doll","women","men","girls","boys"].includes(w));
+  const spec=[["Openverse",openverse(en)],["Wikimedia",wikimedia(en)]];
+  if(vamOk)spec.push(["V&A",vam(en)]);
+  if(nasaOk)spec.push(["NASA",nasa(en)]);
+  if(en!==orig.toLowerCase())spec.push(["Openverse-asal",asal(openverse)],["Wikimedia-asal",asal(wikimedia)]);
+  let items=await runTier(spec,[]);
+  if(items.length<count){ /* kami: wasee variants + product catalogs, sab parallel */
+    const spec2=[];
+    variants.slice(1).forEach(v=>{spec2.push(["Openverse:"+v,openverse(v)],["Wikimedia:"+v,wikimedia(v)]);
+      if(vamOk)spec2.push(["V&A:"+v,vam(v)])});
+    const prodMap={sandals:"slipper",slippers:"slipper",shoes:"shoes",heels:"shoes",
+      dress:"dress",watch:"watch",sunglasses:"sunglasses",handbag:"bag",bag:"bag",
+      shirt:"shirt",jacket:"jacket",sneakers:"shoes",makeup:"makeup",lipstick:"lipstick"};
+    const prodTerms=[...new Set(en.split(/\s+/).map(w=>prodMap[w]).filter(Boolean))].slice(0,2);
+    prodTerms.forEach(term=>spec2.push(["DummyJSON:"+term,async()=>{
+      const d=await fetchJSON("https://dummyjson.com/products/search?q="+encodeURIComponent(term)+"&limit="+need,{signal},18000);
+      return (d.products||[]).filter(p=>p.thumbnail||(p.images&&p.images[0]))
+        .map(p=>({url:(p.images&&p.images[0])||p.thumbnail,thumb:p.thumbnail||p.images[0],
+          title:p.title||term,source:"Product catalog",page:"https://dummyjson.com/products/"+p.id}))}]));
+    spec2.push(["FakeStore",async()=>{
+      const d=await fetchJSON("https://fakestoreapi.com/products",{signal},18000);
+      const stems=en.split(/\s+/).map(stemOf).filter(s=>s.length>=3&&!["women","men","girl","boy"].includes(s));
+      return (Array.isArray(d)?d:[]).filter(p=>p.image&&stems.some(s=>
+          (String(p.title||"")+" "+String(p.category||"")).toLowerCase().includes(s)))
+        .map(p=>({url:p.image,thumb:p.image,title:p.title||en,source:"Product catalog",
+          page:"https://fakestoreapi.com/products/"+p.id}))}]);
+    items=await runTier(spec2,items);
+  }
+  if(items.length<count){ /* aakhri kami: museum/archive, wasee tareen query par */
+    const broad=variants[variants.length-1];
+    const spec3=[["Cleveland",async()=>{const d=await fetchJSON("https://openaccess-api.clevelandart.org/api/artworks/?q="+encodeURIComponent(broad)+"&has_image=1&limit="+need+"&fields=title,images,url",{signal},18000);
         return (d.data||[]).filter(x=>x.images&&x.images.web&&x.images.web.url)
-          .map(x=>({url:x.images.web.url,thumb:x.images.web.url,title:x.title||en,source:"Cleveland Museum",page:x.url||x.images.web.url}))}],
-      ["Archive",async()=>{const d=await fetchJSON("https://archive.org/advancedsearch.php?q="+encodeURIComponent(en+" AND mediatype:image")+"&fl[]=identifier&fl[]=title&rows="+need+"&output=json",{signal},18000);
+          .map(x=>({url:x.images.web.url,thumb:x.images.web.url,title:x.title||broad,source:"Cleveland Museum",page:x.url||x.images.web.url}))}],
+      ["Archive",async()=>{const d=await fetchJSON("https://archive.org/advancedsearch.php?q="+encodeURIComponent(broad+" AND mediatype:image")+"&fl[]=identifier&fl[]=title&rows="+need+"&output=json",{signal},18000);
         return (((d.response||{}).docs)||[]).filter(x=>x.identifier).map(x=>({url:"https://archive.org/services/img/"+encodeURIComponent(x.identifier),
-          thumb:"https://archive.org/services/img/"+encodeURIComponent(x.identifier),title:x.title||en,
+          thumb:"https://archive.org/services/img/"+encodeURIComponent(x.identifier),title:x.title||broad,
           source:"Archive.org",page:"https://archive.org/details/"+encodeURIComponent(x.identifier)}))}]];
-    const fbLists=await parallel(fb.map(guard));
-    fb.forEach((s,i)=>counts.push([s[0],fbLists[i].length]));
-    const seen=new Set(items.map(x=>(x.url||"").toLowerCase()));
-    items=items.concat(diversityMix(
-      fbLists.map(l=>l.filter(x=>!seen.has((x.url||"").toLowerCase()))),count-items.length));
+    items=await runTier(spec3,items);
   }
   return {items,sourceCounts:counts.map(c=>c[1]),
     sourceLog:counts.map(c=>c[0]+" "+c[1]).join(", "),englishQuery:en};
@@ -747,17 +1054,26 @@ async function handle(text,signal){
     pushAI("Theek hai ✅ **"+mins+" minute** baad yaad dila doon ga: *"+(what||"Reminder")+"*\n\nNote: ye page/browser khula rahe to reminder yahin aayega.");return;
   }
   if(intent==="pics"){
-    const count=parseCount(text,6),query=cleanQuery(text),en=englishQuery(query);
-    setProgress("🖼 "+count+" pics dhund raha hoon — "+(en!==query.toLowerCase()?"\""+query+"\" ko \""+en+"\" samajh kar ":"")+"Openverse, Wikimedia, NASA ek sath, kami ho to Cleveland Museum + Archive.org…");
+    const ctx=picsContext();
+    let query=cleanQuery(text);
+    const count=parseCount(text,ctx&&!/\d/.test(text)?(ctx.count||6):6);
+    if(!query&&ctx&&ctx.query)query=ctx.query; /* "aur pics bhejo" = wohi cheez dobara */
+    if(query&&ctx&&ctx.query&&query.toLowerCase().split(/\s+/).every(w=>MODIFIERS.has(w)))
+      query=query+" "+ctx.query; /* "black wale" = black + pichli cheez */
+    if(!query){pushAI("Pics zaroor bhejta hoon 📸 Bas ye bata do **kis cheez ki** pics chahiye?\n\nMisal: *ladies sandals ki pics bhejo* ya *paharon ki 5 pics bhejo* — pics yahin chat me aa jayengi, links nahi bhejta.");return}
+    const en=englishQuery(query);
+    setProgress("🖼 "+count+" pics dhund raha hoon — "+(en!==query.toLowerCase()?"\""+query+"\" ko \""+en+"\" samajh kar ":"")+"Openverse, Wikimedia, V&A Museum, NASA ek sath, kami ho to wasee alfaaz + product catalogs…");
     const {items,sourceLog}=await searchPics(query,count,signal);
     log("pics",query+" ["+en+"] -> "+items.length+"/"+count+" ("+sourceLog+")");
-    if(!items.length){pushAI("**"+query+"**"+(en!==query.toLowerCase()?" (English me **"+en+"**)":"")+" ki pics in sources me nahi mileen — asal alfaaz aur English dono try kar liye. Doosre alfaaz se try karo, misal: *mountain pics bhejo*.");return}
+    if(!items.length){pushAI("**"+query+"**"+(en!==query.toLowerCase()?" (English me **"+en+"**)":"")+" ki pics nahi mileen — saaf English, wasee alfaaz aur asal alfaaz, sab try kar liye. Links nahi bhej raha, asal pics hi laata hoon. Thore aam alfaaz se try karo, misal: *women sandals ki pics bhejo* ya *mountain pics bhejo*.");return}
     pushAI("Ye lo **"+items.length+" pics** — "+query+" 📸"+
-      (items.length<count?"\nTum ne **"+count+"** mangi theen, lekin in sources me sirf **"+items.length+"** hi mileen — jitni mili, saari bhej di hain.":"")+
-      "\nKisi pic par click karo, bari ho jayegi (arrow/swipe se agli pichli). Sources mix karke diye hain taake variety mile.",{pics:items});return;
+      (items.length<count?"\nTum ne **"+count+"** mangi theen, lekin saare sources mila kar sirf **"+items.length+"** hi mileen — jitni mili, saari bhej di hain.":"")+
+      "\nKisi pic par click karo, bari ho jayegi (arrow/swipe se agli pichli). Sources mix karke diye hain taake variety mile. Aur chahiye hon to bas *aur bhejo* likh do, ya nayi cheez ka naam likh do — pics hi aayengi.",
+      {pics:items,picsQuery:query,picsCount:count});return;
   }
   if(intent==="videos"){
     const count=parseCount(text,4),target=parseDuration(text),query=cleanQuery(text);
+    if(!query){pushAI("Video zaroor dikhata hoon 🎬 Bas ye bata do **kis cheez ki** video chahiye? Misal: *samandar ki 10 seconds ki video dikhao*.");return}
     setProgress("🎬 Videos dhund raha hoon — Dailymotion, PeerTube, Archive.org, Wikimedia ek sath…");
     const {items,sourceCounts}=await searchVideos(query,count,target,signal);
     log("videos",query+" -> "+items.length+" ("+sourceCounts.join("/")+")");
@@ -765,7 +1081,8 @@ async function handle(text,signal){
     pushAI("Ye lo **"+items.length+" videos** — "+query+" 🎬"+(target?"\n⏱ "+target+" seconds ke sab se qareeb wali pehle rakhi hain.":"")+"\nVideo yahin chat me chalegi. Na chale to **Bahar kholo** ya **Link copy karo** use karo.",{videos:items});return;
   }
   if(intent==="genimage"){
-    const query=cleanQuery(text.replace(/(banao|bana do|generate|create)/gi," "));
+    const query=cleanQuery(text.replace(/(banao|bana do|bana kar|generate|create|draw)/gi," "));
+    if(!query){pushAI("Tasveer zaroor bana deta hoon 🎨 Bas ye bata do **kis cheez ki** tasveer banaoon? Misal: *paharon par ghuroob ki tasveer banao*.");return}
     setProgress("🎨 Tasveer bana raha hoon…");
     const url="https://image.pollinations.ai/prompt/"+encodeURIComponent(query)+"?width=1024&height=1024&nologo=true&seed="+Math.floor(Math.random()*99999);
     pushAI("Ye lo, tasveer bana di 🎨 — *"+query+"*",{pics:[{url,thumb:url,title:query,source:"AI generated",page:url}]});return;

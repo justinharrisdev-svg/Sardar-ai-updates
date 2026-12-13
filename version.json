@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4006",
-  "versionCode": 21,
+  "versionName": "2.4007",
+  "versionCode": 22,
   "apkParts": [
     "SardarAI.apk.b64.001",
     "SardarAI.apk.b64.002",
@@ -12,6 +12,6 @@
     "SardarAI.apk.b64.008",
     "SardarAI.apk.b64.009"
   ],
-  "sha256": "d3a51e4c2f782ea9459f6482ba573ae0e1439ede12308c6f6288a67d7cd97c04",
-  "notes": "404 page kabhi nahi dikhega, AI/pics fix, logs copy button."
+  "sha256": "08e3ea9332eec11d6376777a78f2febcb9c3ea0e5f8d4fda939a2c8800f33001",
+  "notes": "UI polish: menu cream sheet, webapp design, pics intent fix (sandals pics asal)."
 }
