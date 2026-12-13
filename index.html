@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ur">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sardar AI — Web</title>
-<meta name="description" content="Sardar AI web chat — pics, videos, web search, teacher, writer, memory.">
+<title>Sardar AI — Your Smart AI Assistant</title>
+<meta name="description" content="Sardar AI — a smart AI assistant for chat, image and video creation, web search, writing, coding and learning, in your language.">
 <meta name="theme-color" content="#FAF9F5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23D97757'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Georgia'%3ES%3C/text%3E%3C/svg%3E">
 <style>
@@ -286,69 +286,429 @@ input,textarea,select{font:inherit}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 
+/* ============================================================
+   Home / app shell (professional English UI)
+   View hook: body.is-home shows home, hides #messages.
+   Removing .is-home (chat open) hides .home-only sections.
+   ============================================================ */
+#main{background:linear-gradient(180deg,#FFF1E4 0,#FDF6EE 230px,var(--bg) 430px)}
+body:not(.is-home) .home-only{display:none!important}
+body.is-home #messages{display:none}
+body.is-home .disclaimer{display:none}
+body.is-home #main{overflow-y:auto;scrollbar-width:thin}
+body.is-home #main>*{flex:0 0 auto}
+
+/* Top bar: logo + name/subtitle left, Auto pill + overflow right */
+#topbar{position:relative;border-bottom:0;background:rgba(255,244,233,.88);padding:10px 18px;
+  padding-top:calc(10px + env(safe-area-inset-top))}
+body.is-home #topbar{position:sticky;top:0;z-index:20}
+.logo.top-logo{width:46px;height:46px;box-shadow:0 4px 14px rgba(217,119,87,.35)}
+.top-title strong{font-family:inherit;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.top-title small{font-size:13px}
+.icon-btn.plain{border:0;background:transparent;font-size:21px;border-radius:50%}
+.icon-btn.plain:hover{background:rgba(20,20,19,.06)}
+#modeSelect{background-color:#fff;border-color:transparent;box-shadow:var(--shadow-sm);
+  padding:9px 34px 9px 18px;font-size:15px;background-position:right 14px center}
+#modeSelect:hover{background-color:#fff;border-color:var(--border)}
+.top-menu{position:absolute;top:calc(100% + 4px);right:14px;z-index:40;min-width:210px;
+  background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);
+  padding:6px;display:flex;flex-direction:column}
+.top-menu[hidden]{display:none}
+.top-menu button{border:0;background:transparent;text-align:left;padding:10px 12px;
+  border-radius:9px;font-size:14.5px;color:var(--text)}
+.top-menu button:hover{background:var(--sec)}
+
+/* Hero */
+.home-view{width:100%;max-width:880px;margin:0 auto;padding:26px 22px 6px}
+.home-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);
+  align-items:center;gap:10px}
+.online-pill{display:inline-flex;align-items:center;gap:8px;background:#EAF7EC;color:#1E6B34;
+  border:1px solid #D3EDD8;border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:600}
+.online-dot{width:9px;height:9px;border-radius:50%;background:#22B455;flex:0 0 auto;
+  box-shadow:0 0 0 3px rgba(34,180,85,.18)}
+.home-heading{font-family:Georgia,"Times New Roman",serif;font-size:clamp(32px,5.4vw,46px);
+  line-height:1.16;font-weight:600;letter-spacing:-.01em;margin:16px 0 12px;max-width:11em}
+.home-heading .accent{color:var(--accent)}
+.home-sub{color:#4C4B45;font-size:16.5px;line-height:1.55;margin:0;max-width:30em}
+.home-mascot{display:flex;justify-content:center;min-width:0}
+.home-mascot svg{width:min(100%,250px);height:auto;animation:mascotFloat 4.5s ease-in-out infinite}
+@keyframes mascotFloat{50%{transform:translateY(-7px)}}
+
+/* Composer: large round pill, attach + voice + send */
+#composer{border-radius:999px;padding:7px 7px 7px 10px;gap:4px;
+  box-shadow:0 8px 30px rgba(120,72,40,.13);border-color:#EFE4D8}
+body.is-home #composer{margin-top:20px;max-width:880px;width:calc(100% - 44px)}
+#input{padding:11px 8px;font-size:16.5px}
+.icon-btn.ghost{border:0;background:transparent;color:#3C3B36}
+.icon-btn.ghost:hover{background:var(--sec);color:var(--accent-d)}
+#micBtn{font-size:19px}
+#sendBtn{width:48px;height:48px;background:linear-gradient(145deg,#E8893B,#D95F33);
+  box-shadow:0 5px 16px rgba(217,95,51,.4)}
+#sendBtn:hover{background:linear-gradient(145deg,#DE7A2E,#C9502A)}
+#sendBtn svg{margin-left:2px}
+
+/* Chips under composer */
+.home-chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;
+  max-width:880px;width:calc(100% - 44px);margin:14px auto 4px}
+.home-chip{display:inline-flex;align-items:center;gap:7px;background:#fff;
+  border:1px solid #EFE7DA;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:500;
+  color:var(--text);box-shadow:0 1px 5px rgba(120,72,40,.06);
+  transition:border-color .15s,color .15s,transform .1s}
+.home-chip svg{color:#E8893B;flex:0 0 auto}
+.home-chip:hover{border-color:var(--accent);color:var(--accent-d)}
+.home-chip:active{transform:scale(.97)}
+
+/* Home sections */
+.home-sections{width:100%;max-width:880px;margin:0 auto;padding:18px 22px 26px;
+  display:flex;flex-direction:column;gap:26px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.section-head h2{font-family:Georgia,"Times New Roman",serif;font-size:21px;font-weight:600;
+  margin:0;display:flex;align-items:center;gap:9px}
+.section-icon{display:inline-flex;color:var(--text)}
+.section-icon.bolt{color:#E8893B}
+.link-btn{border:0;background:transparent;color:var(--accent-d);font-size:14.5px;font-weight:600;
+  padding:6px 4px;flex:0 0 auto}
+.link-btn:hover{text-decoration:underline}
+
+/* Quick Actions */
+.qa-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.qa-card{border:1px solid rgba(20,20,19,.04);border-radius:20px;padding:20px 10px 17px;
+  display:flex;flex-direction:column;align-items:center;gap:11px;text-align:center;
+  color:var(--text);transition:transform .12s,box-shadow .15s}
+.qa-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(120,72,40,.12)}
+.qa-card:active{transform:scale(.98)}
+.qa-icon{display:inline-flex}
+.qa-label{font-size:15px;font-weight:550;line-height:1.3}
+.qa-blue{background:#EAF2FE}.qa-blue .qa-icon{color:#2F7DE1}
+.qa-purple{background:#F1EAFC}.qa-purple .qa-icon{color:#7C4DDB}
+.qa-green{background:#E9F7EC}.qa-green .qa-icon{color:#2E9E4F}
+.qa-peach{background:#FFF0E2}.qa-peach .qa-icon{color:#E07B2A}
+.qa-mint{background:#E8F7F0}.qa-mint .qa-icon{color:#1F9D66}
+.qa-lavender{background:#F3EEFC}.qa-lavender .qa-icon{color:#8B5CF6}
+
+/* Why Sardar AI */
+.why-card{position:relative;overflow:hidden;border-radius:24px;padding:22px 24px 20px;
+  background:linear-gradient(120deg,#FDEBD7,#FBE0C4 60%,#F9D6AE);
+  border:1px solid #F3D9BC}
+.why-arrow{position:absolute;top:8px;right:14px;width:118px;height:auto;pointer-events:none}
+.why-head{display:flex;gap:13px;align-items:center;position:relative}
+.why-star{color:#E8893B;display:inline-flex;flex:0 0 auto}
+.why-head h2{font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:600;margin:0;line-height:1.2}
+.why-head p{margin:2px 0 0;color:#5A4632;font-size:14.5px;font-weight:550}
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);margin-top:20px;position:relative}
+.why-item{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
+  font-size:13.5px;font-weight:550;line-height:1.35;color:#3D2E1E;padding:2px 8px}
+.why-item+.why-item{border-left:1px solid rgba(160,105,55,.28)}
+.why-icon{color:#E07B2A;display:inline-flex}
+.why-icon.green{color:#2E9E4F}
+.why-icon.dark{color:#3C3B36}
+
+/* Recent chats (list filled by wiring; item classes are the contract) */
+.recent-list{display:flex;flex-direction:column;gap:10px}
+.recent-empty{margin:0;background:#fff;border:1px dashed var(--border);border-radius:18px;
+  padding:18px;color:var(--muted);font-size:14.5px;text-align:center}
+.recent-item{display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+  background:#fff;border:1px solid #EFE9DC;border-radius:18px;padding:13px 16px;
+  color:var(--text);box-shadow:0 1px 6px rgba(120,72,40,.05);
+  transition:border-color .15s,transform .1s}
+.recent-item:hover{border-color:#E4CDB4}
+.recent-item:active{transform:scale(.99)}
+.recent-icon{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:var(--sec);
+  display:inline-flex;align-items:center;justify-content:center;font-size:18px;color:var(--accent-d)}
+.recent-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.recent-title{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-preview{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-time{font-size:12.5px;color:var(--muted);flex:0 0 auto}
+.recent-chevron{font-size:20px;color:#B9B4A6;flex:0 0 auto;line-height:1}
+
+/* Bottom navigation */
+.bottom-nav{display:flex;max-width:780px;width:calc(100% - 24px);margin:4px auto
+  calc(10px + env(safe-area-inset-bottom));background:#fff;border:1px solid #EFE9DC;
+  border-radius:26px;box-shadow:0 10px 32px rgba(120,72,40,.14);padding:8px 10px;z-index:20}
+body.is-home .bottom-nav{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom))}
+.bottom-nav button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;
+  align-items:center;gap:3px;padding:7px 4px 5px;font-size:13px;font-weight:550;
+  color:#55534C;border-radius:18px;position:relative;transition:color .15s,background .15s}
+.bottom-nav button:hover{background:var(--sec)}
+.bottom-nav button.active{color:var(--accent-d)}
+.bottom-nav button.active::after{content:"";position:absolute;left:26%;right:26%;bottom:1px;
+  height:3px;border-radius:99px;background:var(--accent)}
+
+/* Home responsive */
+@media(max-width:820px){
+  #topbar{padding-left:12px;padding-right:12px}
+  .logo.top-logo{width:42px;height:42px}
+  .top-title small{display:block;font-size:12px}
+  .top-title strong{font-size:17.5px}
+  #modeSelect{max-width:112px;padding:8px 28px 8px 15px;font-size:14px;background-position:right 11px center}
+  .home-view{padding:18px 18px 2px}
+  .home-hero{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr)}
+  .home-mascot svg{width:min(100%,185px)}
+  .home-sub{font-size:15px}
+  body.is-home #composer{width:calc(100% - 28px);margin-top:16px}
+  .home-chips{width:calc(100% - 28px)}
+  .home-sections{padding:14px 18px 22px;gap:24px}
+  .qa-grid{gap:10px}
+  .qa-card{padding:16px 6px 14px;border-radius:17px;gap:9px}
+  .qa-label{font-size:13.5px}
+  .why-card{padding:19px 17px 17px}
+  .why-arrow{width:88px}
+  .why-item{font-size:12px;padding:2px 4px}
+  .bottom-nav{width:calc(100% - 20px)}
+}
+@media(max-width:430px){
+  .home-hero{grid-template-columns:minmax(0,1.45fr) minmax(0,.55fr)}
+  .home-heading{font-size:29px;margin:13px 0 9px}
+  .home-mascot svg{width:min(100%,140px)}
+  .online-pill{font-size:12.5px;padding:5px 11px}
+  .home-sub{font-size:14px}
+  .home-chip{font-size:13px;padding:7px 12px}
+  .section-head h2{font-size:19px}
+}
+@media(max-width:370px){
+  .why-grid{grid-template-columns:repeat(2,1fr);gap:16px 0}
+  .why-item:nth-child(3){border-left:0}
+  .qa-label{font-size:12.5px}
+  .top-title small{display:none}
+}
+
 </style>
 </head>
-<body>
+<!-- View hook for wiring: body.is-home = home view (hero + quick actions + recent),
+     remove .is-home when a chat is open so #messages shows and home sections hide. -->
+<body class="is-home">
 <div id="app">
   <aside id="drawer" aria-label="Chats">
     <div class="drawer-head">
-      <div class="brand"><span class="logo" aria-hidden="true"></span><div><strong>Sardar AI</strong><small>Web version</small></div></div>
-      <button id="closeDrawer" class="icon-btn only-mobile" aria-label="Drawer band karo">✕</button>
+      <div class="brand"><span class="logo" aria-hidden="true"></span><div><strong>Sardar AI</strong><small>Your Smart AI Assistant</small></div></div>
+      <button id="closeDrawer" class="icon-btn only-mobile" aria-label="Close chats panel">✕</button>
     </div>
-    <button id="newChatBtn" class="primary-btn">＋ Nayi chat</button>
-    <button id="tempChatBtn" class="ghost-btn">◐ Temporary chat <small>(save nahi hogi)</small></button>
-    <input id="chatSearch" type="search" placeholder="Chats dhundo…" aria-label="Chats dhundo">
+    <button id="newChatBtn" class="primary-btn">＋ New chat</button>
+    <button id="tempChatBtn" class="ghost-btn">◐ Temporary chat <small>(won't be saved)</small></button>
+    <input id="chatSearch" type="search" placeholder="Search chats…" aria-label="Search chats">
     <div id="chatList" class="chat-list"></div>
     <div class="drawer-foot">
-      <button id="memoryBtn" class="ghost-btn">🧠 Memory dekho</button>
+      <button id="memoryBtn" class="ghost-btn">🧠 Memory</button>
       <button id="logsBtn" class="ghost-btn">📋 Logs</button>
-      <label class="toggle-row"><span>🔊 Jawab sunao</span><input type="checkbox" id="speakToggle"></label>
-      <p class="tiny">Chats isi browser me save hoti hain (localStorage). Koi account nahi chahiye.</p>
+      <label class="toggle-row"><span>🔊 Read answers aloud</span><input type="checkbox" id="speakToggle"></label>
+      <p class="tiny">Chats are saved in this browser (localStorage). No account needed.</p>
     </div>
   </aside>
   <div id="scrim"></div>
 
   <main id="main">
     <header id="topbar">
-      <button id="openDrawer" class="icon-btn" aria-label="Chats kholo">☰</button>
-      <div class="top-title"><span class="logo small" aria-hidden="true"></span><div class="top-title-text"><strong id="chatTitle">Sardar AI</strong><small id="chatMode">Smart mode · Roman Urdu / easy English</small></div></div>
-      <select id="modeSelect" aria-label="Mode chuno">
+      <button id="openDrawer" class="icon-btn plain" aria-label="Open chats panel">☰</button>
+      <div class="top-title"><span class="logo top-logo" aria-hidden="true"></span><div class="top-title-text"><strong id="chatTitle">Sardar AI</strong><small id="chatMode">Your Smart AI Assistant</small></div></div>
+      <select id="modeSelect" aria-label="Choose mode">
         <option value="auto">Auto</option>
         <option value="smart">Smart</option>
         <option value="web">Web Search</option>
-        <option value="pics">Pics</option>
+        <option value="pics">Images</option>
         <option value="videos">Videos</option>
         <option value="teacher">Teacher</option>
         <option value="writer">Writer</option>
       </select>
+      <button id="topMenuBtn" class="icon-btn plain" type="button" aria-label="More options" aria-haspopup="menu" aria-expanded="false">⋮</button>
+      <div id="topMenu" class="top-menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-menu-action="new-chat">＋ New chat</button>
+        <button type="button" role="menuitem" data-menu-action="temporary-chat">◐ Temporary chat</button>
+        <button type="button" role="menuitem" data-menu-action="memory">🧠 Memory</button>
+        <button type="button" role="menuitem" data-menu-action="logs">📋 Logs</button>
+      </div>
     </header>
+
+    <!-- ===== Home hero (empty-state / home view only) ===== -->
+    <section id="homeView" class="home-view home-only" aria-label="Home">
+      <div class="home-hero">
+        <div class="home-hero-text">
+          <span class="online-pill"><span class="online-dot" aria-hidden="true"></span>Online • Powered by AI</span>
+          <h1 class="home-heading">How can I <span class="accent">help</span> you today?</h1>
+          <p class="home-sub">Create images and videos, search the web, write, code and learn — all in one place, in your language.</p>
+        </div>
+        <div class="home-mascot" aria-hidden="true">
+          <!-- Original robot mascot, drawn for Sardar AI (inline SVG, no external image) -->
+          <svg viewBox="0 0 230 248" role="img" aria-label="Sardar AI robot mascot">
+            <path d="M118 14c52-8 100 30 104 84 4 58-38 118-96 130C74 239 26 206 16 152 7 100 58 23 118 14Z" fill="#FBE4D2"/>
+            <path d="M30 196c34 22 84 26 128 8 30-12 52-34 62-62-6 52-44 92-94 98-40 5-78-12-96-44Z" fill="#F6C79B" opacity=".65"/>
+            <g stroke="#E8893B" stroke-width="5" stroke-linecap="round">
+              <path d="M34 58l-9-12"/><path d="M48 48l-3-15"/><path d="M24 74H9"/>
+            </g>
+            <path d="M115 42V26" stroke="#C9BBA9" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="115" cy="20" r="7" fill="#D97757"/>
+            <rect x="100" y="132" width="30" height="16" rx="6" fill="#E7DDD0"/>
+            <path d="M72 150c0-8 7-13 15-13h56c8 0 15 5 15 13l5 52c1 13-8 22-21 22H88c-13 0-22-9-21-22l5-52Z" fill="#FFFFFF" stroke="#E8DFD2" stroke-width="2"/>
+            <path d="M70 158c-14 4-24 16-25 30-1 9 5 15 13 14 9-1 15-10 17-24l2-14c0-5-3-7-7-6Z" fill="#FFFFFF" stroke="#E8DFD2" stroke-width="2"/>
+            <path d="M156 156c12-6 20-18 23-32l15 4c-3 20-13 36-29 45-6 3-13-1-14-8-1-4 1-7 5-9Z" fill="#FFFFFF" stroke="#E8DFD2" stroke-width="2"/>
+            <circle cx="188" cy="118" r="14" fill="#FFFFFF" stroke="#E8DFD2" stroke-width="2"/>
+            <rect x="194" y="92" width="11" height="22" rx="5.5" fill="#FFFFFF" stroke="#E8DFD2" stroke-width="2" transform="rotate(14 199 103)"/>
+            <circle cx="115" cy="182" r="21" fill="#D97757"/>
+            <g stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round">
+              <path d="M115 166v5M115 193v5M99 182h5M126 182h5M104 171l3.5 3.5M122.5 189.5L126 193M126 171l-3.5 3.5M107.5 189.5L104 193"/>
+            </g>
+            <text x="115" y="190" font-size="19" text-anchor="middle" fill="#FFFFFF" font-family="Georgia,serif" font-weight="bold">S</text>
+            <rect x="38" y="82" width="17" height="38" rx="8.5" fill="#E8893B"/>
+            <rect x="175" y="82" width="17" height="38" rx="8.5" fill="#E8893B"/>
+            <rect x="48" y="40" width="134" height="104" rx="50" fill="#FFFFFF" stroke="#E8DFD2" stroke-width="2"/>
+            <rect x="64" y="56" width="102" height="72" rx="36" fill="#20242F"/>
+            <g fill="none" stroke="#A5E3FF" stroke-width="5" stroke-linecap="round">
+              <path d="M84 92q8-11 16 0"/>
+              <path d="M130 92q8-11 16 0"/>
+              <path d="M104 106q11 10 22 0"/>
+            </g>
+            <ellipse cx="82" cy="108" rx="7" ry="4.5" fill="#FF9D8A" opacity=".55"/>
+            <ellipse cx="148" cy="108" rx="7" ry="4.5" fill="#FF9D8A" opacity=".55"/>
+            <path d="M84 224h62" stroke="#E8DFD2" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+    </section>
 
     <section id="messages" aria-live="polite"></section>
 
     <div id="queueBar" hidden></div>
-    <div id="progressBar" hidden><span id="progressText">Soch raha hoon…</span><div class="bar"><i id="progressFill"></i></div><button id="stopBtn">■ Stop</button></div>
+    <div id="progressBar" hidden><span id="progressText">Thinking…</span><div class="bar"><i id="progressFill"></i></div><button id="stopBtn">■ Stop</button></div>
 
     <form id="composer">
-      <button type="button" id="micBtn" class="icon-btn big" aria-label="Bol kar likho" title="Bol kar likho">🎤</button>
-      <textarea id="input" rows="1" placeholder="Sardar AI ko message bhejo…" aria-label="Sardar AI ko message bhejo" title="Enter = bhejo, Shift+Enter = nayi line"></textarea>
-      <button type="submit" id="sendBtn" aria-label="Bhejo">↑</button>
+      <button type="button" id="attachBtn" class="icon-btn big ghost" aria-label="Attach a file" title="Attach a file">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.6 8.6"/></svg>
+      </button>
+      <textarea id="input" rows="1" placeholder="Message Sardar AI…" aria-label="Message Sardar AI" title="Enter to send, Shift+Enter for a new line"></textarea>
+      <button type="button" id="micBtn" class="icon-btn big ghost" aria-label="Voice input" title="Voice input">🎤</button>
+      <button type="submit" id="sendBtn" aria-label="Send message">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l2.9 6.9L16 12l-9.7 1.5-2.9 6.9Z"/></svg>
+      </button>
     </form>
-    <p class="disclaimer">Sardar AI ghalti kar sakta hai — zaroori baat khud bhi check kar lo. Pics/videos unke asal sources se aati hain.</p>
+
+    <div id="homeChips" class="home-chips home-only">
+      <button type="button" class="home-chip" data-chip="ask" data-prompt="">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>Ask anything
+      </button>
+      <button type="button" class="home-chip" data-chip="ideas" data-prompt="Give me some creative ideas for ">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Zm7 11 .9 3.1L23 17l-3.1.9L19 21l-.9-3.1L15 17l3.1-.9L19 13Z"/></svg>Get ideas
+      </button>
+      <button type="button" class="home-chip" data-chip="web" data-prompt="Search the web for ">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>Search the web
+      </button>
+    </div>
+
+    <!-- ===== Home sections below the composer ===== -->
+    <div id="homeSections" class="home-sections home-only">
+      <section class="home-block" aria-labelledby="quickActionsTitle">
+        <div class="section-head">
+          <h2 id="quickActionsTitle"><span class="section-icon bolt" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span>Quick Actions</h2>
+          <button type="button" class="link-btn" data-action="quick-see-all">See All <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="qa-grid">
+          <button type="button" class="qa-card qa-blue" data-action="image-generate">
+            <span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6" fill="currentColor" stroke="none"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3.5"/></svg></span>
+            <span class="qa-label">Image<br>Generate</span>
+          </button>
+          <button type="button" class="qa-card qa-purple" data-action="video-create">
+            <span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg></span>
+            <span class="qa-label">Video<br>Create</span>
+          </button>
+          <button type="button" class="qa-card qa-green" data-action="web-search">
+            <span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/></svg></span>
+            <span class="qa-label">Web Search</span>
+          </button>
+          <button type="button" class="qa-card qa-peach" data-action="summarize">
+            <span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+            <span class="qa-label">Summarize<br>Text</span>
+          </button>
+          <button type="button" class="qa-card qa-mint" data-action="write-code">
+            <span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span>
+            <span class="qa-label">Write Code</span>
+          </button>
+          <button type="button" class="qa-card qa-lavender" data-action="get-ideas">
+            <span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1.1 2.1h-4.8c-.1-.9-.4-1.6-1.1-2.1A6 6 0 0 1 12 3Z"/></svg></span>
+            <span class="qa-label">Get Ideas</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="why-card" aria-labelledby="whyTitle">
+        <svg class="why-arrow" viewBox="0 0 120 70" aria-hidden="true"><path d="M4 62C34 58 62 44 84 24l-4 16 30-24-4 34-12-11C72 55 40 66 4 62Z" fill="#F2A65A" opacity=".55"/></svg>
+        <div class="why-head">
+          <span class="why-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9 2.9-6Z"/></svg></span>
+          <div>
+            <h2 id="whyTitle">Why Sardar AI?</h2>
+            <p>Fast • Smart • Reliable</p>
+          </div>
+        </div>
+        <div class="why-grid">
+          <div class="why-item">
+            <span class="why-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span>
+            <span>Instant<br>Answers</span>
+          </div>
+          <div class="why-item">
+            <span class="why-icon green" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M12 2 4.5 5v6c0 4.8 3.2 8.9 7.5 11 4.3-2.1 7.5-6.2 7.5-11V5L12 2Zm-1.2 14.6-3-3 1.4-1.4 1.6 1.6 4-4 1.4 1.4-5.4 5.4Z"/></svg></span>
+            <span>Privacy<br>First</span>
+          </div>
+          <div class="why-item">
+            <span class="why-icon dark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/></svg></span>
+            <span>Multi-Language<br>(EN / UR / Others)</span>
+          </div>
+          <div class="why-item">
+            <span class="why-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M7 3h10l4 6-9 12L3 9l4-6Zm0 0 5 18M3 9h18M17 3l-5 18"/></svg></span>
+            <span>Always<br>Free to Try</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="recentChats" class="home-block" aria-labelledby="recentTitle">
+        <div class="section-head">
+          <h2 id="recentTitle"><span class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6M3.5 12H7M3.5 12l.2-3.4M12 7.5V12l3 2"/></svg></span>Recent Chats</h2>
+          <button type="button" class="link-btn" data-action="recent-view-all">View All <span aria-hidden="true">→</span></button>
+        </div>
+        <!-- Wiring fills this list. Item contract (CSS ready):
+             <button class="recent-item" data-chat-id="...">
+               <span class="recent-icon">💬 svg</span>
+               <span class="recent-main"><span class="recent-title">…</span>
+               <span class="recent-preview">…</span></span>
+               <span class="recent-time">2h ago</span><span class="recent-chevron">›</span>
+             </button> -->
+        <div id="recentChatList" class="recent-list">
+          <p class="recent-empty">No recent chats yet. Ask something above to start your first conversation.</p>
+        </div>
+      </section>
+    </div>
+
+    <p class="disclaimer">Sardar AI can make mistakes — please double-check important information. Images and videos come from their original sources.</p>
+
+    <nav id="bottomNav" class="bottom-nav" aria-label="Main">
+      <button type="button" class="active" data-nav="home" aria-current="page">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true"><path d="M12 3 2.8 11.2h2.7V21h5.2v-6h2.6v6h5.2v-9.8h2.7L12 3Z"/></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" data-nav="history">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6M3.5 12H7M3.5 12l.2-3.4M12 7.5V12l3 2"/></svg>
+        <span>History</span>
+      </button>
+      <button type="button" data-nav="explore">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>
+        <span>Explore</span>
+      </button>
+      <button type="button" data-nav="settings">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
   </main>
 </div>
 
 <div id="slider" hidden role="dialog" aria-label="Photo viewer">
-  <button id="sliderClose" aria-label="Band karo">✕</button>
-  <button id="sliderPrev" aria-label="Pichli photo">‹</button>
+  <button id="sliderClose" aria-label="Close">✕</button>
+  <button id="sliderPrev" aria-label="Previous photo">‹</button>
   <figure><img id="sliderImg" alt=""><figcaption id="sliderCap"></figcaption></figure>
-  <button id="sliderNext" aria-label="Agli photo">›</button>
+  <button id="sliderNext" aria-label="Next photo">›</button>
   <div id="sliderCounter"></div>
-  <div class="slider-actions"><a id="sliderOpen" target="_blank" rel="noopener">Asal page kholo ↗</a><a id="sliderDownload" target="_blank" rel="noopener" download>Download ↓</a></div>
+  <div class="slider-actions"><a id="sliderOpen" target="_blank" rel="noopener">Open original page ↗</a><a id="sliderDownload" target="_blank" rel="noopener" download>Download ↓</a></div>
 </div>
 
 <div id="modal" hidden role="dialog" aria-modal="true">
   <div class="modal-card">
-    <div class="modal-head"><strong id="modalTitle"></strong><button id="modalClose" class="icon-btn" aria-label="Band karo">✕</button></div>
+    <div class="modal-head"><strong id="modalTitle"></strong><button id="modalClose" class="icon-btn" aria-label="Close">✕</button></div>
     <div id="modalBody"></div>
   </div>
 </div>
@@ -467,8 +827,8 @@ function picsContext(){
 }
 function detectIntent(text,mode){
   const t=text.toLowerCase().trim(),words=t.split(/\s+/).filter(Boolean);
-  if(/yaad rakho|remember (this|that)/.test(t))return "remember";
-  if(/bhool jao|forget (this|that|it)/.test(t))return "forget";
+  if(/yaad rakho|^\s*remember\b/.test(t))return "remember";
+  if(/bhool jao|^\s*forget\b/.test(t))return "forget";
   if(/yaad dilana|remind me|reminder/.test(t))return "reminder";
   const picsNoun=/\b(pics?|pix|pictures?|photos?|photoes|images?|tasveerein|tasveeren|tasveer|tasweer)\b|تصویریں|تصویر/.test(t);
   const showVerb=/(bhejo|bhej\s*do|bhejdo|dikhao|dikha\s*do|dikhado|show|send|lao|le\s*ao|بھیجو|دکھاؤ)/.test(t);
@@ -518,7 +878,7 @@ function detectIntent(text,mode){
    live 200 diya; anonymous rate limit sakht hai (429), is liye sirf fallback me.
    Sequence (parallel nahi): parallel dono quotas ek hi jawab par kharch kar deta,
    sequence me fallback quota sirf tab lagta hai jab pehla route fail ho. */
-const SYSTEM="You are Sardar AI, a friendly helpful assistant. Reply in the same language style as the user: Roman Urdu if they write Roman Urdu, easy English if they write English. Be permissive within lawful scope: help with everything legal and safe, do not refuse lawful requests, and if part of a request cannot be done, still help with the rest and offer a close alternative. Keep answers clear and practical. Use markdown when useful. If the user asks for pics/photos/images, never give Google, Pinterest, Amazon or any image-search links — the app itself fetches real pics; just tell them in Roman Urdu to write e.g. 'ladies sandals ki pics bhejo' and pics will come right here in chat.";
+const SYSTEM="You are Sardar AI, a friendly helpful assistant. Reply in the same language as the user: English if they write English, Roman Urdu if they write Roman Urdu, and likewise for any other language. Be permissive within lawful scope: help with everything legal and safe, do not refuse lawful requests, and if part of a request cannot be done, still help with the rest and offer a close alternative. Keep answers clear and practical. Use markdown when useful. If the user asks for pics/photos/images, never give Google, Pinterest, Amazon or any image-search links — the app itself fetches real pics; just tell them to write e.g. 'Show me pictures of mountain landscapes' and the pictures will appear right here in chat.";
 function historyForAI(){
   return messages().filter(m=>m.role==="user"||m.role==="ai").slice(-12)
     .map(m=>({role:m.role==="user"?"user":"assistant",content:String(m.text||"").slice(0,2000)}));
@@ -538,7 +898,7 @@ async function postChat(route,url,body,signal,ms){
   let d=null;try{d=JSON.parse(raw)}catch(e){}
   if(!r.ok)throw aiErr(route,r.status,(d&&d.error&&(d.error.message||d.error.code))||raw.slice(0,160));
   const c=contentOf(d);
-  if(!c)throw aiErr(route,r.status,"khali jawab");
+  if(!c)throw aiErr(route,r.status,"empty response");
   if(/^free limit reached/i.test(c))throw aiErr(route,402,c);
   return c;
 }
@@ -555,7 +915,7 @@ function markPollinationsQuota(){
   try{localStorage.setItem(QUOTA_KEY,String(reset))}catch(e){}
 }
 async function askAI(userText,extraSystem,signal){
-  const mem=memory.length?"\nUser ke baare me yaad rakhi baatein:\n- "+memory.join("\n- "):"";
+  const mem=memory.length?"\nThings to remember about the user:\n- "+memory.join("\n- "):"";
   const msgs=[{role:"system",content:SYSTEM+mem+(extraSystem?"\n"+extraSystem:"")},...historyForAI(),{role:"user",content:userText}];
   const fails=[];
   const pollinationsPost=()=>postChat("pollinations-post","https://text.pollinations.ai/openai",
@@ -570,7 +930,7 @@ async function askAI(userText,extraSystem,signal){
     catch(e){if(e.name==="AbortError")throw e;throw aiErr("pollinations-get",0,e.message||"network fail")}
     const c=(await r.text().catch(()=>"")).trim();
     if(!r.ok)throw aiErr("pollinations-get",r.status,c.slice(0,160));
-    if(!c)throw aiErr("pollinations-get",r.status,"khali jawab");
+    if(!c)throw aiErr("pollinations-get",r.status,"empty response");
     if(/^free limit reached/i.test(c))throw aiErr("pollinations-get",402,c);
     return c;
   };
@@ -586,7 +946,7 @@ async function askAI(userText,extraSystem,signal){
       if(e.name==="AbortError")throw e;
       /* OVH 429 = anonymous rate limit; thora ruk kar ek retry, phir agla route */
       if(name==="ovh-gpt-oss-20b"&&e.status===429){
-        log("ai-error",e.message+" (12s ruk kar retry)");
+        log("ai-error",e.message+" (retrying after 12s)");
         await sleepAbort(12000,signal);
         try{out=await fn()}catch(e2){if(e2.name==="AbortError")throw e2;e=e2}
       }
@@ -604,7 +964,7 @@ async function askAI(userText,extraSystem,signal){
     }
     log("ai-ok",name);
     if(REFUSAL.test(out)&&out.length<400){ /* mana aaya: alternative framing se ek retry, wahi route */
-      const retryMsgs=[{role:"system",content:SYSTEM},{role:"user",content:"Is sawal ka jitna hissa qanuni aur mehfooz tareeqe se ho sakta hai, utna madadgar jawab do, aur qareebi alternative bhi do: "+userText}];
+      const retryMsgs=[{role:"system",content:SYSTEM},{role:"user",content:"Answer as much of this request as can be done lawfully and safely, in a helpful way, and offer a close alternative: "+userText}];
       try{
         const c=name==="ovh-gpt-oss-20b"
           ?await postChat(name+"-refusal-retry","https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",{model:"gpt-oss-20b",messages:retryMsgs,max_tokens:1500},signal,45000)
@@ -621,15 +981,15 @@ async function askAI(userText,extraSystem,signal){
     if(items&&items.length){
       log("ai-fallback","web-search extractive ("+fails.map(e=>e.route+" "+e.status).join(", ")+")");
       return (quota
-        ?"Aaj ki free AI limit khatam ho gayi hai (roz 100 jawab per internet connection, raat 5 baje PKT reset hoti hai), is liye AI jawab nahi ban saka. Lekin web par ye maloomat mili hain 👇\n\n"
-        :"AI service is waqt jawab nahi de rahi, is liye web par dhund kar ye maloomat la di hain 👇\n\n")+
+        ?"Today\'s free AI limit has been reached (100 replies per day per internet connection, resetting at 00:00 UTC), so an AI reply could not be generated. However, here is what I found on the web 👇\n\n"
+        :"The AI service is not responding right now, so I searched the web and found this information 👇\n\n")+
         items.slice(0,5).map(s=>"- **["+s.title+"]("+s.url+")** ("+s.source+")"+(s.snippet?" — "+s.snippet:"")).join("\n")+
-        "\n\nThori der baad dobara poochhna, AI jawab bhi mil jayega.";
+        "\n\nPlease ask again in a little while and the AI reply should be available.";
     }
   }catch(e){if(e.name==="AbortError")throw e;log("ai-error","web-search fallback: "+e.message)}
   throw new Error(quota
-    ?"Aaj ki free AI limit khatam ho gayi hai (roz 100 jawab per internet connection). Raat 5 baje (PKT) reset hogi — tab dobara try karna. Tab tak pics, videos aur web search chalte rahenge. (routes: "+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+")"
-    :"AI service is waqt jawab nahi de rahi ("+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+"). Internet check karke thori der baad dobara try karo — pics, videos aur web search phir bhi chalte rahenge.");
+    ?"Today's free AI limit has been reached (100 replies per day per internet connection). It resets at 00:00 UTC — please try again then. Pictures, videos and web search will keep working in the meantime. (routes: "+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+")"
+    :"The AI service is not responding right now ("+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+"). Please check your connection and try again in a little while — pictures, videos and web search will keep working.");
 }
 
 /* ---------- Pics: Openverse + Wikimedia + V&A Museum + NASA, kami par product
@@ -864,12 +1224,12 @@ async function webSearch(query,signal){
 }
 
 /* ---------- Rendering ---------- */
-const SUGGESTIONS=["Paharon ki 5 pics bhejo","Mujhe kuch sikhao","React quiz shuru karo","Mujhe yaad dilana","Samandar ki 10 seconds ki video dikhao","Aaj ki khabar search karo","Ek chhoti kahani likho","Is ko English me translate karo"];
+const SUGGESTIONS=["Show me 5 pictures of mountain landscapes","Teach me something new","Start a React quiz","Remind me about something","Show me a 10-second video of the ocean","Search for today's top news","Write a short story","Help me plan a productive day"];
 function renderWelcome(){
-  $("#messages").innerHTML='<div class="wrap welcome"><span class="logo"></span><h1>Assalam-o-Alaikum, main Sardar AI hoon</h1>'+
-    "<p>Pics, videos, web search, parhai, likhai — jo chahiye bas likh do. Roman Urdu me bhi chalega, easy English me bhi.</p>"+
+  if(syncHomeView(true)){$("#messages").innerHTML="";return}
+  $("#messages").innerHTML='<div class="wrap welcome"><span class="logo"></span><h1>Hello, I\'m Sardar AI</h1>'+
+    "<p>Pictures, videos, web search, learning and writing — just type what you need, in any language.</p>"+
     '<div class="chips">'+SUGGESTIONS.map(s=>'<button class="chip" type="button">'+esc(s)+"</button>").join("")+"</div></div>";
-  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>enqueue(c.textContent));
 }
 function mediaHTML(m){
   let h="";
@@ -883,9 +1243,9 @@ function mediaHTML(m){
         :'<iframe loading="lazy" src="'+esc(safeUrl(v.embed))+'" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" title="'+esc(v.title)+'"></iframe>';
       return '<div class="video-card"><div class="frame">'+player+'</div><div class="video-meta"><strong>'+esc(v.title)+"</strong>"+
         '<span class="src-badge">'+esc(v.source)+"</span>"+(v.duration?" · ⏱ "+esc(fmtDur(v.duration)):"")+
-        '<div class="row"><a target="_blank" rel="noopener" href="'+esc(safeUrl(v.page||v.embed||v.direct))+'">Bahar kholo ↗</a>'+
+        '<div class="row"><a target="_blank" rel="noopener" href="'+esc(safeUrl(v.page||v.embed||v.direct))+'">Open source ↗</a>'+
         (v.direct?'<a target="_blank" rel="noopener" download href="'+esc(safeUrl(v.direct))+'">Download ↓</a>':"")+
-        '<button type="button" class="copy-link" data-link="'+esc(v.page||v.embed||v.direct||"")+'">Link copy karo</button></div></div></div>';
+        '<button type="button" class="copy-link" data-link="'+esc(v.page||v.embed||v.direct||"")+'">Copy link</button></div></div></div>';
     }).join("");
   }
   if(m.sources&&m.sources.length){
@@ -896,25 +1256,26 @@ function mediaHTML(m){
 function renderMessages(){
   const ms=messages();
   if(!ms.length){renderWelcome();return}
+  syncHomeView(false);
   $("#messages").innerHTML=ms.map((m,i)=>{
     if(m.role==="user")return '<div class="msg user"><div class="bubble">'+md(m.text)+"</div></div>";
     return '<div class="msg ai"><span class="logo avatar"></span><div class="bubble">'+md(m.text)+mediaHTML(m)+
-      '<div class="msg-actions"><button type="button" data-act="like" data-i="'+i+'" class="'+(m.feedback==="like"?"on":"")+'" title="Acha laga">👍</button>'+
-      '<button type="button" data-act="dislike" data-i="'+i+'" class="'+(m.feedback==="dislike"?"on":"")+'" title="Acha nahi laga">👎</button>'+
-      '<button type="button" data-act="copy" data-i="'+i+'" title="Copy karo">⧉ Copy</button>'+
-      '<button type="button" data-act="speak" data-i="'+i+'" title="Sunao">🔊</button></div></div></div>';
+      '<div class="msg-actions"><button type="button" data-act="like" data-i="'+i+'" class="'+(m.feedback==="like"?"on":"")+'" title="Helpful">👍</button>'+
+      '<button type="button" data-act="dislike" data-i="'+i+'" class="'+(m.feedback==="dislike"?"on":"")+'" title="Not helpful">👎</button>'+
+      '<button type="button" data-act="copy" data-i="'+i+'" title="Copy message">⧉ Copy</button>'+
+      '<button type="button" data-act="speak" data-i="'+i+'" title="Listen">🔊</button></div></div></div>';
   }).join("");
   wireMessageActions();scrollBottom();
 }
 function wireMessageActions(){
-  document.querySelectorAll(".copy-code").forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.parentElement.querySelector("code").textContent);b.textContent="Copy ho gaya ✓";setTimeout(()=>b.textContent="Copy",1500)});
-  document.querySelectorAll(".copy-link").forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.link);b.textContent="Copy ho gaya ✓";setTimeout(()=>b.textContent="Link copy karo",1500)});
+  document.querySelectorAll(".copy-code").forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.parentElement.querySelector("code").textContent);b.textContent="Copied ✓";setTimeout(()=>b.textContent="Copy",1500)});
+  document.querySelectorAll(".copy-link").forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.link);b.textContent="Copied ✓";setTimeout(()=>b.textContent="Copy link",1500)});
   document.querySelectorAll("[data-pic]").forEach(img=>img.onclick=()=>{
     const holder=img.closest(".msg");const idx=[...document.querySelectorAll(".msg")].indexOf(holder);
     const m=messages()[idx];if(m&&m.pics)openSlider(m.pics,+img.dataset.pic)});
   document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
     const m=messages()[+b.dataset.i];if(!m)return;
-    if(b.dataset.act==="copy"){navigator.clipboard&&navigator.clipboard.writeText(m.text||"");b.textContent="Copy ho gaya ✓";setTimeout(()=>b.textContent="⧉ Copy",1500)}
+    if(b.dataset.act==="copy"){navigator.clipboard&&navigator.clipboard.writeText(m.text||"");b.textContent="Copied ✓";setTimeout(()=>b.textContent="⧉ Copy",1500)}
     if(b.dataset.act==="speak")speak(m.text);
     if(b.dataset.act==="like"||b.dataset.act==="dislike"){m.feedback=m.feedback===b.dataset.act?null:b.dataset.act;log("feedback",b.dataset.act+": "+String(m.text).slice(0,80));persist();renderMessages()}
   });
@@ -925,26 +1286,28 @@ function renderChatList(){
   const sorted=chats.filter(c=>!q||c.title.toLowerCase().includes(q))
     .sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated));
   const item=c=>'<div class="chat-item'+(c.id===currentId&&!temporary?" active":"")+'" data-id="'+c.id+'"><span class="t">'+(c.pinned?"📌 ":"")+esc(c.title)+'</span>'+
-    '<span class="acts"><button data-a="pin" title="Pin / unpin">📌</button><button data-a="rename" title="Naam badlo">✏️</button><button data-a="del" title="Delete karo">🗑</button></span></div>';
+    '<span class="acts"><button data-a="pin" title="Pin / unpin">📌</button><button data-a="rename" title="Rename chat">✏️</button><button data-a="del" title="Delete chat">🗑</button></span></div>';
   const pinned=sorted.filter(c=>c.pinned),rest=sorted.filter(c=>!c.pinned);
-  $("#chatList").innerHTML=(temporary?'<div class="chat-item active"><span class="t">◐ Temporary chat (save nahi hogi)</span></div>':"")+
+  $("#chatList").innerHTML=(temporary?'<div class="chat-item active"><span class="t">◐ Temporary chat (not saved)</span></div>':"")+
     (pinned.length?'<div class="chat-sec">Pinned</div>'+pinned.map(item).join(""):"")+
     (rest.length?'<div class="chat-sec">Chats</div>'+rest.map(item).join(""):"")+
-    (!sorted.length&&!temporary?'<p class="tiny" style="padding:6px">Abhi koi chat nahi. Nayi chat shuru karo.</p>':"");
+    (!sorted.length&&!temporary?'<p class="tiny" style="padding:6px">No chats yet. Start a new conversation.</p>':"");
   document.querySelectorAll(".chat-item[data-id]").forEach(el=>{
     el.onclick=e=>{
       const c=chats.find(x=>x.id===el.dataset.id);if(!c)return;
       const a=e.target.dataset&&e.target.dataset.a;
       if(a==="pin"){c.pinned=!c.pinned;persist();renderChatList();return}
-      if(a==="rename"){const n=prompt("Chat ka naya naam:",c.title);if(n&&n.trim()){c.title=n.trim().slice(0,80);persist();renderChatList();syncHeader()}return}
-      if(a==="del"){if(confirm("Ye chat delete kar doon?")){chats=chats.filter(x=>x.id!==c.id);if(currentId===c.id)currentId=chats[0]?chats[0].id:null;persist();renderChatList();renderMessages();syncHeader()}return}
-      temporary=false;currentId=c.id;persist();renderChatList();renderMessages();syncHeader();closeDrawerMobile();
+      if(a==="rename"){const n=prompt("New chat name:",c.title);if(n&&n.trim()){c.title=n.trim().slice(0,80);persist();renderChatList();syncHeader()}return}
+      if(a==="del"){if(confirm("Delete this chat?")){chats=chats.filter(x=>x.id!==c.id);if(currentId===c.id)currentId=chats[0]?chats[0].id:null;persist();renderChatList();renderMessages();syncHeader()}return}
+      temporary=false;currentId=c.id;persist();renderChatList();renderMessages();syncHeader();closeDrawerMobile();setActiveNav("home");
     }});
+  renderRecentChats();
 }
 function syncHeader(){
   const c=currentChat();
   $("#chatTitle").textContent=temporary?"Temporary chat":(c?c.title:"Sardar AI");
-  $("#chatMode").textContent=temporary?"Ye chat save nahi hogi":"Smart mode · Roman Urdu / easy English";
+  const modeSel=$("#modeSelect"),modeLabels={auto:"Auto mode",smart:"Smart mode",web:"Web Search mode",pics:"Pictures mode",videos:"Videos mode",teacher:"Teacher mode",writer:"Writer mode"};
+  $("#chatMode").textContent=temporary?"Temporary chat — this chat will not be saved":(c?((modeLabels[modeSel&&modeSel.value]||"Smart mode")+" · Ask in any language"):"Your Smart AI Assistant");
 }
 
 /* ---------- Slider (swipe / arrow / counter / close) ---------- */
@@ -971,7 +1334,7 @@ $("#slider").addEventListener("touchend",e=>{if(touchX==null)return;const dx=e.c
 
 /* ---------- Voice ---------- */
 function speak(text){
-  if(!("speechSynthesis" in window)){alert("Is browser me awaz wala feature support nahi karta.");return}
+  if(!("speechSynthesis" in window)){alert("Voice playback is not supported in this browser.");return}
   speechSynthesis.cancel();
   const clean=String(text||"").replace(/[#*`>_[\]()]/g,"").slice(0,900);
   const u=new SpeechSynthesisUtterance(clean);u.lang=/[a-z]/i.test(clean)?"en-US":"ur-PK";u.rate=1;
@@ -979,9 +1342,9 @@ function speak(text){
 }
 function setupMic(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=$("#micBtn");
-  if(!SR){btn.title="Is browser me bol kar likhna support nahi — Chrome me try karo";
-    btn.onclick=()=>alert("Is browser me bol kar likhna (voice typing) support nahi karta. Chrome browser me ye chalega. Tab tak type kar lo.");return}
-  const rec=new SR();rec.lang="ur-PK";rec.interimResults=true;
+  if(!SR){btn.title="Voice typing is not supported in this browser — try Chrome";
+    btn.onclick=()=>alert("Voice typing is not supported in this browser. It works in Chrome — please type for now.");return}
+  const rec=new SR();rec.lang=navigator.language||"en-US";rec.interimResults=true;
   rec.onresult=e=>{let s="";for(const r of e.results)s+=r[0].transcript;$("#input").value=s;autoGrow()};
   rec.onend=()=>btn.classList.remove("listening");
   rec.onerror=()=>{btn.classList.remove("listening");log("voice","mic error")};
@@ -992,7 +1355,7 @@ function setupMic(){
 function checkReminders(){
   const now=Date.now();let changed=false;
   reminders.forEach(r=>{if(!r.done&&r.at<=now){r.done=true;changed=true;
-    const msg="⏰ Yaad dilana tha: "+r.text;
+    const msg="⏰ Reminder: "+r.text;
     if("Notification" in window&&Notification.permission==="granted")new Notification("Sardar AI reminder",{body:r.text});
     pushAI(msg);}});
   if(changed)save(LS.rem,reminders);
@@ -1002,7 +1365,7 @@ setInterval(checkReminders,20000);
 /* ---------- Chat flow: queue one-by-one, progress, stop ---------- */
 function ensureChat(firstText){
   if(temporary)return;
-  if(!currentChat()){const c={id:uid(),title:firstText.slice(0,42)||"Nayi chat",pinned:false,updated:Date.now(),messages:[]};
+  if(!currentChat()){const c={id:uid(),title:firstText.slice(0,42)||"New chat",pinned:false,updated:Date.now(),messages:[]};
     chats.unshift(c);currentId=c.id}
 }
 function pushUser(text){ensureChat(text);messages().push({role:"user",text});
@@ -1012,7 +1375,7 @@ function pushAI(text,extra){const m={role:"ai",text,...(extra||{})};messages().p
   if(settings.speak)speak(text);return m}
 function setProgress(text){$("#progressBar").hidden=!text;if(text)$("#progressText").textContent=text}
 function renderQueue(){$("#queueBar").hidden=!queue.length;
-  if(queue.length)$("#queueBar").textContent="⏳ Queue me "+queue.length+" message"+(queue.length>1?"s":"")+" — ek ek karke jawab milega."}
+  if(queue.length)$("#queueBar").textContent="⏳ "+queue.length+" message"+(queue.length>1?"s":"")+" in queue — replies will arrive one at a time."}
 function enqueue(text){
   text=String(text||"").trim();if(!text)return;
   queue.push(text);renderQueue();processQueue();
@@ -1023,8 +1386,8 @@ async function processQueue(){
   pushUser(text);
   try{await handle(text,signal)}
   catch(e){
-    if(e.name==="AbortError"||signal.aborted)pushAI("⏹ Rok diya gaya. Jo chaho dobara bhej do.");
-    else{log("error",e.message);pushAI("Maazrat, is waqt jawab nahi aa saka ("+esc(e.message)+"). Internet check karke dobara try karo — main yahin hoon, khali screen nahi chhoroon ga.")}
+    if(e.name==="AbortError"||signal.aborted)pushAI("⏹ Stopped. Send anything again whenever you're ready.");
+    else{log("error",e.message);pushAI("Sorry, I couldn't get a reply right now ("+esc(e.message)+"). Please check your connection and try again.")}
   }
   busy=false;abortCtl=null;setProgress("");renderQueue();
   if(queue.length)processQueue();
@@ -1032,26 +1395,26 @@ async function processQueue(){
 async function handle(text,signal){
   const mode=$("#modeSelect").value,intent=detectIntent(text,mode);
   const pasted=pastedVideoEmbed(text);
-  if(pasted){pushAI("Ye lo, video yahin chala di hai 👇",{videos:[pasted]});return}
+  if(pasted){pushAI("Here you go — the video is playing right here 👇",{videos:[pasted]});return}
   if(intent==="remember"){
-    const fact=text.replace(/.*?(yaad rakho|remember (this|that))[:\s]*/i,"").trim()||text;
+    const fact=text.replace(/.*?(yaad rakho|remember(?:\s+(?:this|that))?)[:\s]*/i,"").trim()||text;
     if(!memory.includes(fact))memory.push(fact);save(LS.mem,memory);
-    pushAI("Yaad kar liya ✅\n\n> "+fact+"\n\nBhoolna ho to kehna: **bhool jao "+fact+"**");return;
+    pushAI("Saved to memory ✅\n\n> "+fact+"\n\nTo remove it, say: **Forget "+fact+"**");return;
   }
   if(intent==="forget"){
-    const what=text.replace(/.*?(bhool jao|forget (this|that|it))[:\s]*/i,"").trim().toLowerCase();
+    const what=text.replace(/.*?(bhool jao|forget(?:\s+(?:this|that|it))?)[:\s]*/i,"").trim().toLowerCase();
     const before=memory.length;
     memory=what?memory.filter(m=>!m.toLowerCase().includes(what)):[];
     save(LS.mem,memory);
-    pushAI(before>memory.length?"Bhool gaya ✅ ("+(before-memory.length)+" baat"+(before-memory.length>1?"ein":"")+" hata di)":"Aisi koi yaad mili nahi. Memory dekhne ke liye left side **Memory dekho** dabao.");return;
+    pushAI(before>memory.length?"Forgotten ✅ ("+(before-memory.length)+" item"+(before-memory.length>1?"s":"")+" removed)":"I couldn't find a matching memory. Open **Memory** in the sidebar to see what is saved.");return;
   }
   if(intent==="reminder"){
     const mins=(text.match(/(\d+)\s*(minute|min)/i)||[])[1];
-    const what=text.replace(/.*?(yaad dilana|remind me|reminder)[:\s]*/i,"").replace(/\d+\s*(minute|min).*/i,"").trim();
-    if(!mins){pushAI("Zaroor yaad dila doon ga ⏰ Bas ye bata do: **kitni der baad** aur **kya**?\n\nMisal: *Mujhe yaad dilana 10 minute baad paani peena hai*");return}
+    const what=text.replace(/.*?(yaad dilana|remind me|reminder)[:\s]*/i,"").replace(/\bin\s+\d+\s*(minutes?|min)\b/i," ").replace(/\d+\s*(minutes?|min)\s*(later|from now|baad)?/i," ").replace(/^to\s+/i,"").replace(/\s+/g," ").trim();
+    if(!mins){pushAI("I\'d be happy to remind you ⏰ Just tell me **when** and **what**.\n\nExample: *Remind me in 10 minutes to drink water*");return}
     reminders.push({id:uid(),text:what||"Reminder",at:Date.now()+ +mins*60000,done:false});save(LS.rem,reminders);
     if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});
-    pushAI("Theek hai ✅ **"+mins+" minute** baad yaad dila doon ga: *"+(what||"Reminder")+"*\n\nNote: ye page/browser khula rahe to reminder yahin aayega.");return;
+    pushAI("Done ✅ I\'ll remind you in **"+mins+" minute"+(+mins===1?"":"s")+"**: *"+(what||"Reminder")+"*\n\nNote: keep this page open and the reminder will appear here.");return;
   }
   if(intent==="pics"){
     const ctx=picsContext();
@@ -1060,64 +1423,64 @@ async function handle(text,signal){
     if(!query&&ctx&&ctx.query)query=ctx.query; /* "aur pics bhejo" = wohi cheez dobara */
     if(query&&ctx&&ctx.query&&query.toLowerCase().split(/\s+/).every(w=>MODIFIERS.has(w)))
       query=query+" "+ctx.query; /* "black wale" = black + pichli cheez */
-    if(!query){pushAI("Pics zaroor bhejta hoon 📸 Bas ye bata do **kis cheez ki** pics chahiye?\n\nMisal: *ladies sandals ki pics bhejo* ya *paharon ki 5 pics bhejo* — pics yahin chat me aa jayengi, links nahi bhejta.");return}
+    if(!query){pushAI("I\'d be happy to show pictures 📸 Just tell me **what** you\'d like to see.\n\nExample: *Show me pictures of mountain landscapes* or *Show me 5 pictures of the ocean* — the pictures will appear right here in chat.");return}
     const en=englishQuery(query);
-    setProgress("🖼 "+count+" pics dhund raha hoon — "+(en!==query.toLowerCase()?"\""+query+"\" ko \""+en+"\" samajh kar ":"")+"Openverse, Wikimedia, V&A Museum, NASA ek sath, kami ho to wasee alfaaz + product catalogs…");
+    setProgress("🖼 Searching for "+count+" pictures of \""+query+"\""+(en!==query.toLowerCase()?" (searched as \""+en+"\")":"")+" across Openverse, Wikimedia, V&A Museum and NASA…");
     const {items,sourceLog}=await searchPics(query,count,signal);
     log("pics",query+" ["+en+"] -> "+items.length+"/"+count+" ("+sourceLog+")");
-    if(!items.length){pushAI("**"+query+"**"+(en!==query.toLowerCase()?" (English me **"+en+"**)":"")+" ki pics nahi mileen — saaf English, wasee alfaaz aur asal alfaaz, sab try kar liye. Links nahi bhej raha, asal pics hi laata hoon. Thore aam alfaaz se try karo, misal: *women sandals ki pics bhejo* ya *mountain pics bhejo*.");return}
-    pushAI("Ye lo **"+items.length+" pics** — "+query+" 📸"+
-      (items.length<count?"\nTum ne **"+count+"** mangi theen, lekin saare sources mila kar sirf **"+items.length+"** hi mileen — jitni mili, saari bhej di hain.":"")+
-      "\nKisi pic par click karo, bari ho jayegi (arrow/swipe se agli pichli). Sources mix karke diye hain taake variety mile. Aur chahiye hon to bas *aur bhejo* likh do, ya nayi cheez ka naam likh do — pics hi aayengi.",
+    if(!items.length){pushAI("I couldn't find pictures of **"+query+"**"+(en!==query.toLowerCase()?" (searched as **"+en+"**)":"")+" — I tried exact, broader and original terms across all sources. Try more general words, for example: *Show me pictures of women sandals* or *Show me mountain pictures*.");return}
+    pushAI("Here are **"+items.length+" pictures** of "+query+" 📸"+
+      (items.length<count?"\nYou asked for **"+count+"**, but all sources together only had **"+items.length+"** — I\'ve sent everything I found.":"")+
+      "\nTap any picture to view it larger (use arrows or swipe for next and previous). Sources are mixed for variety. For more, just say *show more* or type a new subject.",
       {pics:items,picsQuery:query,picsCount:count});return;
   }
   if(intent==="videos"){
     const count=parseCount(text,4),target=parseDuration(text),query=cleanQuery(text);
-    if(!query){pushAI("Video zaroor dikhata hoon 🎬 Bas ye bata do **kis cheez ki** video chahiye? Misal: *samandar ki 10 seconds ki video dikhao*.");return}
-    setProgress("🎬 Videos dhund raha hoon — Dailymotion, PeerTube, Archive.org, Wikimedia ek sath…");
+    if(!query){pushAI("I\'d be happy to show a video 🎬 Just tell me **what** you\'d like to watch. Example: *Show me a 10-second video of the ocean*.");return}
+    setProgress("🎬 Searching videos across Dailymotion, PeerTube, Archive.org and Wikimedia…");
     const {items,sourceCounts}=await searchVideos(query,count,target,signal);
     log("videos",query+" -> "+items.length+" ("+sourceCounts.join("/")+")");
-    if(!items.length){pushAI("**"+query+"** ki videos in sources me nahi mileen. Doosre alfaaz try karo, ya YouTube/Vimeo ka link paste kar do — yahin chala doon ga.");return}
-    pushAI("Ye lo **"+items.length+" videos** — "+query+" 🎬"+(target?"\n⏱ "+target+" seconds ke sab se qareeb wali pehle rakhi hain.":"")+"\nVideo yahin chat me chalegi. Na chale to **Bahar kholo** ya **Link copy karo** use karo.",{videos:items});return;
+    if(!items.length){pushAI("I couldn't find videos of **"+query+"** in these sources. Try different words, or paste a YouTube or Vimeo link and I'll play it right here.");return}
+    pushAI("Here are **"+items.length+" videos** of "+query+" 🎬"+(target?"\n⏱ The ones closest to "+target+" seconds are listed first.":"")+"\nVideos play right here in chat. If one doesn't play, use **Open source** or **Copy link**.",{videos:items});return;
   }
   if(intent==="genimage"){
     const query=cleanQuery(text.replace(/(banao|bana do|bana kar|generate|create|draw)/gi," "));
-    if(!query){pushAI("Tasveer zaroor bana deta hoon 🎨 Bas ye bata do **kis cheez ki** tasveer banaoon? Misal: *paharon par ghuroob ki tasveer banao*.");return}
-    setProgress("🎨 Tasveer bana raha hoon…");
+    if(!query){pushAI("I\'d be happy to generate an image 🎨 Just describe **what** you\'d like. Example: *Generate an image of a sunset over mountains*.");return}
+    setProgress("🎨 Generating your image…");
     const url="https://image.pollinations.ai/prompt/"+encodeURIComponent(query)+"?width=1024&height=1024&nologo=true&seed="+Math.floor(Math.random()*99999);
-    pushAI("Ye lo, tasveer bana di 🎨 — *"+query+"*",{pics:[{url,thumb:url,title:query,source:"AI generated",page:url}]});return;
+    pushAI("Here is your image 🎨 — *"+query+"*",{pics:[{url,thumb:url,title:query,source:"AI generated",page:url}]});return;
   }
   if(intent==="web"){
-    setProgress("🔎 Web par dhund raha hoon — Wikipedia, DuckDuckGo, Hacker News ek sath…");
+    setProgress("🔎 Searching the web across Wikipedia, DuckDuckGo and Hacker News…");
     const {items}=await webSearch(cleanQuery(text)||text,signal);
-    if(!items.length){setProgress("🤔 Search khali aaya, apne ilm se jawab de raha hoon…");
+    if(!items.length){setProgress("🤔 No search results — answering from my own knowledge…");
       pushAI(await askAI(text,"",signal));return}
-    setProgress("✍️ Sources parh kar jawab likh raha hoon…");
-    const ctx="Neeche web search ke sources hain. Inhi ki bunyaad par mukhtasar jawab do, aur jahan zaroori ho source ka naam lo:\n"+
+    setProgress("✍️ Reading sources and writing your answer…");
+    const ctx="Below are web search sources. Answer concisely based on them, naming sources where relevant:\n"+
       items.map((s,i)=>(i+1)+". ["+s.source+"] "+s.title+" — "+s.snippet+" ("+s.url+")").join("\n");
     try{pushAI(await askAI(text,ctx,signal),{sources:items})}
-    catch(e){if(e.name==="AbortError")throw e;pushAI("AI summary nahi ban saka, lekin sources ye rahe 👇",{sources:items})}
+    catch(e){if(e.name==="AbortError")throw e;pushAI("I couldn't generate an AI summary, but here are the sources 👇",{sources:items})}
     return;
   }
-  const extra=intent==="teacher"?"Tum ek ache teacher ho: asaan alfaaz, misal ke sath, step by step samjhao, aakhir me ek chhota sa sawal poochho taake seekhne wala check kar sake."
-    :intent==="writer"?"Tum ek ache writer ho: khoobsurat, saaf aur dilchasp likho. User ki zuban aur style follow karo."
-    :intent==="quiz"?"Quiz mode: ek waqt me SIRF ek sawal poochho, 4 options (A B C D) do, jawab ka intezaar karo, phir sahi/ghalat bata kar score rakho aur agla sawal do. Pehla sawal abhi poochho."
+  const extra=intent==="teacher"?"You are an excellent teacher: explain step by step in simple language with examples, and end with one short question so the learner can check their understanding."
+    :intent==="writer"?"You are an excellent writer: write beautifully, clearly and engagingly, following the user's language and style."
+    :intent==="quiz"?"Quiz mode: ask ONLY one question at a time with 4 options (A B C D), wait for the answer, then say whether it was correct, keep score, and ask the next question. Ask the first question now."
     :"";
-  setProgress(intent==="teacher"?"📚 Samjha raha hoon…":intent==="writer"?"✍️ Likh raha hoon…":intent==="quiz"?"🧠 Quiz tayyar kar raha hoon…":"Soch raha hoon…");
+  setProgress(intent==="teacher"?"📚 Explaining…":intent==="writer"?"✍️ Writing…":intent==="quiz"?"🧠 Preparing your quiz…":"Thinking…");
   pushAI(await askAI(text,extra,signal));
 }
 
 /* ---------- UI wiring ---------- */
 function autoGrow(){const t=$("#input");t.style.height="auto";t.style.height=Math.min(160,t.scrollHeight)+"px"}
 function closeDrawerMobile(){$("#drawer").classList.remove("open");$("#scrim").classList.remove("show")}
-$("#composer").addEventListener("submit",e=>{e.preventDefault();const v=$("#input").value;$("#input").value="";autoGrow();enqueue(v)});
+$("#composer").addEventListener("submit",e=>{e.preventDefault();const v=$("#input").value;$("#input").value="";autoGrow();if(v.trim())setActiveNav("home");enqueue(v)});
 $("#input").addEventListener("input",autoGrow);
 $("#input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#composer").requestSubmit()}});
 $("#stopBtn").onclick=()=>{if(abortCtl)abortCtl.abort()};
-$("#newChatBtn").onclick=()=>{temporary=false;currentId=null;renderChatList();renderMessages();syncHeader();closeDrawerMobile();$("#input").focus()};
-$("#tempChatBtn").onclick=()=>{temporary=true;tempMessages=[];renderChatList();renderMessages();syncHeader();closeDrawerMobile();$("#input").focus()};
+$("#newChatBtn").onclick=()=>{temporary=false;currentId=null;renderChatList();renderMessages();syncHeader();closeDrawerMobile();setActiveNav("home");$("#input").focus()};
+$("#tempChatBtn").onclick=()=>{temporary=true;tempMessages=[];renderChatList();renderMessages();syncHeader();closeDrawerMobile();setActiveNav("home");$("#input").focus()};
 $("#chatSearch").addEventListener("input",renderChatList);
-$("#openDrawer").onclick=()=>{$("#drawer").classList.add("open");$("#scrim").classList.add("show")};
+$("#openDrawer").onclick=()=>{$("#drawer").classList.add("open");$("#scrim").classList.add("show");setActiveNav("history")};
 $("#closeDrawer").onclick=closeDrawerMobile;$("#scrim").onclick=closeDrawerMobile;
 $("#speakToggle").checked=!!settings.speak;
 $("#speakToggle").onchange=e=>{settings.speak=e.target.checked;save(LS.set,settings);if(!settings.speak&&"speechSynthesis" in window)speechSynthesis.cancel()};
@@ -1125,15 +1488,15 @@ function openModal(title,html){$("#modalTitle").textContent=title;$("#modalBody"
 $("#modalClose").onclick=()=>{$("#modal").hidden=true};
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")$("#modal").hidden=true});
 $("#memoryBtn").onclick=()=>{
-  openModal("🧠 Memory",memory.length?memory.map((m,i)=>'<div class="mem-row"><span>'+esc(m)+'</span><button data-mem="'+i+'" title="Bhool jao">🗑</button></div>').join("")+
-    '<p class="tiny">Nayi baat yaad karani ho to chat me likho: <b>Yaad rakho …</b></p>'
-    :'<p>Abhi kuch yaad nahi rakha. Chat me likho: <b>Yaad rakho mera naam … hai</b></p>');
+  openModal("🧠 Memory",memory.length?memory.map((m,i)=>'<div class="mem-row"><span>'+esc(m)+'</span><button data-mem="'+i+'" title="Forget this">🗑</button></div>').join("")+
+    '<p class="tiny">To save something new, type in chat: <b>Remember …</b></p>'
+    :'<p>Nothing saved yet. Type in chat: <b>Remember my name is …</b></p>');
   document.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>{memory.splice(+b.dataset.mem,1);save(LS.mem,memory);$("#memoryBtn").click()});
 };
 $("#logsBtn").onclick=()=>{
-  openModal("📋 Logs",logs.length?'<button id="copyAllLogsBtn" class="primary-btn" type="button" style="width:100%;margin-bottom:12px">📋 Saare logs copy karo</button>'
-    +logs.slice(0,60).map(l=>'<div class="log-row">'+esc(new Date(l.t).toLocaleString())+" · <b>"+esc(l.type)+"</b> · "+esc(l.msg)+"</div>").join("")
-    :"<p>Abhi koi log nahi.</p>");
+  openModal("📋 Logs",logs.length?'<button id="copyAllLogsBtn" class="primary-btn" type="button" style="width:100%;margin-bottom:12px">📋 Copy all logs</button>'
+    +logs.slice(0,60).map(l=>'<div class="log-row">'+esc(new Date(l.t).toLocaleString())+" · <b>"+esc(String(l.type).replace(/-/g," "))+"</b> · "+esc(l.msg)+"</div>").join("")
+    :"<p>No logs yet.</p>");
   const copyBtn=$("#copyAllLogsBtn");if(!copyBtn)return;
   const toast=msg=>{const old=$("#logsToast");if(old)old.remove();
     const t=document.createElement("div");t.id="logsToast";t.textContent=msg;
@@ -1141,25 +1504,382 @@ $("#logsBtn").onclick=()=>{
     document.body.appendChild(t);setTimeout(()=>t.remove(),2400)};
   copyBtn.onclick=async()=>{
     const text="Sardar AI — Logs ("+logs.length+")\n"
-      +logs.map(l=>new Date(l.t).toLocaleString()+" · "+l.type+" · "+l.msg).join("\n");
+      +logs.map(l=>new Date(l.t).toLocaleString()+" · "+String(l.type).replace(/-/g," ")+" · "+l.msg).join("\n");
     try{
-      if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("Clipboard API nahi hai");
+      if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("Clipboard API unavailable");
       await navigator.clipboard.writeText(text);
-      toast("Logs copy ho gaye");
+      toast("Logs copied");
     }catch(e){
       const ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
       ta.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
       document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,text.length);
       let ok=false;try{ok=document.execCommand("copy")}catch(e2){ok=false}
       ta.remove();
-      toast(ok?"Logs copy ho gaye":"Copy nahi ho saka — browser ne rok diya hai, logs ko khud select karke copy karo");
+      toast(ok?"Logs copied":"Copy failed — your browser blocked it. Please select the logs and copy them manually.");
     }
   };
 };
-/* Shuruaat */
+/* ---------- Home view, Quick Actions, chips, bottom navigation ----------
+   Defensive wiring: event delegation + fresh DOM lookups on every use, so it
+   works with the current home markup and silently skips anything missing.
+   Hooks: body.is-home, [data-action], [data-chip]+[data-prompt],
+   #recentChatList .recent-item[data-chat-id], #bottomNav [data-nav],
+   #topMenuBtn/#topMenu [data-menu-action], #attachBtn. */
+function normKey(v){return String(v||"").toLowerCase().replace(/[^a-z]/g,"")}
+function pickPanel(selectors){
+  for(const sel of selectors){
+    let el=null;try{el=document.querySelector(sel)}catch(e){}
+    if(el&&el.tagName!=="BUTTON"&&el.tagName!=="A"&&!el.closest("[data-nav]")
+      &&!el.querySelector("#messages,#composer,#input"))return el;
+  }
+  return null;
+}
+function homeEl(){return pickPanel(["#homeView","#homeSection","#homeScreen","[data-home-view]",".home-view","#home"])}
+function hasHomeMarkup(){return !!(homeEl()||document.querySelector("#homeChips,#recentChatList,.home-only"))}
+/* body.is-home = home sections visible, chat hidden (CSS contract).
+   Chat open / message sent -> remove it; empty new chat / Home -> add it back. */
+function syncHomeView(show){
+  if(document.body)document.body.classList.toggle("is-home",!!show);
+  const el=homeEl();
+  if(el&&!document.querySelector("#homeChips,#recentChatList")){
+    /* Old markup without .home-only sections: hide/show the container directly */
+    el.hidden=!show;el.classList.toggle("hidden",!show);el.style.display=show?"":"none";
+  }
+  if(show)renderRecentChats();
+  return hasHomeMarkup();
+}
+function timeAgo(ts){
+  const diff=Date.now()-(+ts||0);
+  if(!ts||diff<60000)return "just now";
+  const mins=Math.floor(diff/60000);
+  if(mins<60)return mins+"m ago";
+  const hours=Math.floor(mins/60);
+  if(hours<24)return hours+"h ago";
+  const days=Math.floor(hours/24);
+  if(days<7)return days+"d ago";
+  return new Date(ts).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+}
+function recentListEl(){
+  const list=pickPanel(["#recentChatList","#recentChatsList","#recentList","[data-recent-list]",".recent-list"]);
+  if(list)return list;
+  const wrap=pickPanel(["#recentChats","#recentSection","[data-recent-chats]",".recent-chats"]);
+  if(!wrap)return null;
+  let inner=wrap.querySelector("[data-recent-items],.recent-items,ul,ol");
+  if(!inner){inner=document.createElement("div");inner.className="recent-list";
+    inner.setAttribute("data-recent-items","");wrap.appendChild(inner)}
+  return inner;
+}
+/* Recent Chats: real localStorage chats only, refreshed whenever home shows */
+function renderRecentChats(){
+  const list=recentListEl();if(!list)return;
+  const recent=chats.filter(c=>c&&c.messages&&c.messages.length)
+    .slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,5);
+  if(!recent.length){
+    list.innerHTML='<p class="recent-empty">No recent chats yet. Ask something above to start your first conversation.</p>';
+    return;
+  }
+  list.innerHTML=recent.map(c=>{
+    const last=[...c.messages].reverse().find(m=>m&&String(m.text||"").trim())||{};
+    const preview=String(last.text||"").replace(/[#*`>]/g,"").replace(/\s+/g," ").trim().slice(0,90);
+    const title=String(c.title||"").trim()||"Untitled chat";
+    return '<button type="button" class="recent-item" data-chat-id="'+esc(c.id)+'" data-recent-chat-id="'+esc(c.id)+'" aria-label="Open chat: '+esc(title)+'">'+
+      '<span class="recent-icon" aria-hidden="true">💬</span>'+
+      '<span class="recent-main"><span class="recent-title">'+(c.pinned?"📌 ":"")+esc(title)+'</span>'+
+      '<span class="recent-preview">'+esc(preview||"No messages yet")+'</span></span>'+
+      '<span class="recent-time">'+esc(timeAgo(c.updated))+'</span>'+
+      '<span class="recent-chevron" aria-hidden="true">›</span></button>';
+  }).join("");
+}
+function openChatById(id){
+  const c=chats.find(x=>x.id===id);if(!c)return false;
+  temporary=false;currentId=c.id;persist();
+  renderChatList();renderMessages();syncHeader();closeDrawerMobile();setActiveNav("home");
+  return true;
+}
+function setMode(mode){
+  const sel=$("#modeSelect");
+  if(sel&&mode&&[...sel.options].some(o=>o.value===mode)){
+    sel.value=mode;sel.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  syncHeader();
+}
+const PROMPT_TEMPLATES=["Generate an image of ","Show me videos of ","Show me pictures of ",
+  "Search the web for ","Summarize this text: ","Write code to ","Give me ideas for ",
+  "Give me some creative ideas for ","Start a quiz about ","Translate this into English: ",
+  "Write a short story about ","Remind me in 10 minutes to ","Explain simply: "];
+function fillComposer(template,mode,placeholder){
+  if(mode)setMode(mode);
+  const input=$("#input");if(!input)return;
+  let text=String(template||"");
+  const draft=input.value.trim();
+  if(draft&&text){
+    const old=PROMPT_TEMPLATES.find(t=>draft.toLowerCase().startsWith(t.trim().toLowerCase()));
+    const rest=old?draft.slice(old.trim().length).trim():(draft===text.trim()?"":draft);
+    if(rest&&!text.trim().toLowerCase().endsWith(rest.toLowerCase()))text=text+rest;
+  }
+  if(text)input.value=text;
+  if(placeholder)input.placeholder=placeholder;
+  autoGrow();input.focus();
+  try{input.setSelectionRange(input.value.length,input.value.length)}catch(e){}
+  const composer=$("#composer");
+  if(composer&&composer.scrollIntoView)composer.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function canonicalAction(raw){
+  const k=normKey(raw);
+  const exact={imagegenerate:"image",generateimage:"image",createimage:"image",genimage:"image",
+    aiimage:"image",image:"image",videocreate:"video",createvideo:"video",videosearch:"video",
+    searchvideo:"video",video:"video",videos:"video",websearch:"web",searchweb:"web",
+    searchtheweb:"web",web:"web",search:"web",summarize:"summarize",summarise:"summarize",
+    summary:"summarize",writecode:"code",code:"code",coding:"code",getideas:"ideas",
+    ideas:"ideas",idea:"ideas",brainstorm:"ideas",askanything:"ask",ask:"ask",
+    quickseeall:"quickseeall",seeall:"quickseeall",recentviewall:"recentviewall",
+    viewall:"recentviewall",newchat:"newchat",temporarychat:"temporary",tempchat:"temporary",
+    memory:"memory",logs:"logs",home:"home",history:"history",explore:"explore",settings:"settings"};
+  if(exact[k])return exact[k];
+  if(k.includes("image")&&(k.includes("generate")||k.includes("create")))return "image";
+  if(k.includes("summar"))return "summarize";
+  if(k.includes("video"))return "video";
+  if(k.includes("websearch")||k.includes("searchtheweb"))return "web";
+  if(k.includes("code"))return "code";
+  if(k.includes("idea"))return "ideas";
+  return "";
+}
+function openQuickSeeAll(){
+  if(!$("#modal")){const grid=document.querySelector(".qa-grid,[data-quick-actions],.quick-actions");
+    if(grid)grid.scrollIntoView({behavior:"smooth",block:"start"});return}
+  const extras=[
+    ["📚 Teach me something new","Teach me something new","auto"],
+    ["🧠 Start a quiz","Start a quiz about ","auto"],
+    ["🖼 Show me pictures","Show me pictures of ","pics"],
+    ["🌐 Translate text","Translate this into English: ","auto"],
+    ["✍️ Write a story","Write a short story about ","writer"],
+    ["⏰ Set a reminder","Remind me in 10 minutes to ","auto"],
+    ["💡 Explain simply","Explain simply: ","teacher"],
+    ["🗓 Plan my day","Help me plan a productive day","auto"]];
+  openModal("Quick Actions",extras.map(x=>
+    '<button type="button" class="ghost-btn seeall-item" data-seeall-prompt="'+esc(x[1])+'" data-seeall-mode="'+esc(x[2])+'" style="width:100%;text-align:left;margin-bottom:8px">'+esc(x[0])+"</button>").join("")+
+    '<p class="tiny">Pick an action — the prompt is filled in for you, or sent straight away when it is complete.</p>');
+}
+function runQuickAction(raw,el){
+  const action=canonicalAction(raw);
+  const prompt=el&&el.getAttribute?el.getAttribute("data-prompt"):null;
+  const fill=(template,mode,placeholder)=>{
+    fillComposer(prompt?prompt+(/[\s:]$/.test(prompt)?"":" "):template,mode,placeholder);return true};
+  switch(action){
+    /* Existing routes only: image generation, video search, web search, chat */
+    case "image":return fill("Generate an image of ","auto","Describe the image you want to generate…");
+    case "video":return fill("Show me videos of ","videos","What videos are you looking for?");
+    case "web":return fill("Search the web for ","web","Search the web…");
+    case "summarize":return fill("Summarize this text: ","auto","Paste the text you want summarized…");
+    case "code":return fill("Write code to ","auto","Describe the code you need…");
+    case "ideas":return fill("Give me ideas for ","auto","What do you need ideas for?");
+    case "ask":fillComposer("","auto","Ask anything…");return true;
+    case "quickseeall":openQuickSeeAll();return true;
+    case "recentviewall":goHistory();return true;
+    case "newchat":{const b=$("#newChatBtn");if(b)b.click();else goHome();return true}
+    case "temporary":{const b=$("#tempChatBtn");if(b)b.click();return true}
+    case "memory":{const b=$("#memoryBtn");if(b)b.click();return true}
+    case "logs":{const b=$("#logsBtn");if(b)b.click();return true}
+    case "home":goHome();return true;
+    case "history":goHistory();return true;
+    case "explore":goExplore();return true;
+    case "settings":goSettings();return true;
+  }
+  if(prompt){fillComposer(prompt,"auto","Message Sardar AI…");return true}
+  return false;
+}
+function runChip(el){
+  const chip=normKey(el.getAttribute&&el.getAttribute("data-chip"));
+  const prompt=el.getAttribute&&el.getAttribute("data-prompt");
+  if(chip==="ask"||chip==="askanything"){fillComposer("","auto","Ask anything…");return}
+  if(chip==="ideas"||chip==="getideas"){
+    fillComposer(prompt||"Give me some creative ideas for ","auto","What do you need ideas for?");return}
+  if(chip==="web"||chip==="websearch"||chip==="searchtheweb"){
+    fillComposer(prompt||"Search the web for ","web","Search the web…");return}
+  const label=(el.textContent||"").trim();
+  const action=canonicalAction(label);
+  if(action==="ask"||action==="ideas"||action==="web"){runQuickAction(action,el);return}
+  enqueue(prompt||label);
+}
+function canonicalNav(raw){
+  const k=normKey(raw);
+  if(k==="home")return "home";
+  if(["history","chats","recent","recentchats"].includes(k))return "history";
+  if(["explore","discover"].includes(k))return "explore";
+  if(["settings","setting","profile"].includes(k))return "settings";
+  return "";
+}
+function setActiveNav(name){
+  document.querySelectorAll("[data-nav]").forEach(el=>{
+    const on=canonicalNav(el.getAttribute("data-nav"))===name;
+    el.classList.toggle("active",on);
+    if(on)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");
+  });
+}
+function goHome(){
+  if(busy){setActiveNav("home");return}
+  temporary=false;currentId=null;
+  renderChatList();renderMessages();syncHeader();closeDrawerMobile();setActiveNav("home");
+  const main=$("#main");if(main)main.scrollTo({top:0,behavior:"smooth"});
+}
+function goHistory(){
+  renderChatList();
+  const drawer=$("#drawer");if(drawer)drawer.classList.add("open");
+  const scrim=$("#scrim");if(scrim)scrim.classList.add("show");
+  setActiveNav("history");
+}
+function goExplore(){
+  if(!busy&&messages().length){
+    temporary=false;currentId=null;renderChatList();renderMessages();syncHeader();
+  }
+  closeDrawerMobile();setActiveNav("explore");
+  const target=pickPanel(["#exploreSection","#exploreView","#explore","[data-explore-section]",
+    ".explore-section",".qa-grid","#quickActions","[data-quick-actions]",".quick-actions","#homeSections"]);
+  if(target&&document.body.classList.contains("is-home")){
+    target.scrollIntoView({behavior:"smooth",block:"start"});return;
+  }
+  fillComposer("","auto","Ask anything…");
+}
+function goSettings(){
+  setActiveNav("settings");
+  const panel=pickPanel(["#settingsView","#settingsPanel","#settingsSection","[data-settings-panel]",".settings-panel"]);
+  if(panel){panel.hidden=false;panel.classList.remove("hidden");panel.style.display="";
+    panel.scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(!$("#modal")){goHistory();return}
+  openModal("Settings",
+    '<label class="toggle-row"><span>🔊 Read answers aloud</span><input type="checkbox" id="settingsSpeakToggle" '+(settings.speak?"checked":"")+'></label>'+
+    '<p class="tiny">When this is on, Sardar AI reads each reply aloud.</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+
+    '<button type="button" id="settingsMemoryBtn" class="ghost-btn">🧠 Memory</button>'+
+    '<button type="button" id="settingsLogsBtn" class="ghost-btn">📋 Logs</button></div>'+
+    '<p class="tiny">Chats, memory and settings are stored only in this browser. No account needed.</p>');
+  const toggle=$("#settingsSpeakToggle");
+  if(toggle)toggle.onchange=e=>{
+    settings.speak=e.target.checked;save(LS.set,settings);
+    const main=$("#speakToggle");if(main)main.checked=settings.speak;
+    if(!settings.speak&&"speechSynthesis" in window)speechSynthesis.cancel();
+  };
+  const memBtn=$("#settingsMemoryBtn");
+  if(memBtn)memBtn.onclick=()=>{const b=$("#memoryBtn");if(b)b.click()};
+  const logsBtn=$("#settingsLogsBtn");
+  if(logsBtn)logsBtn.onclick=()=>{const b=$("#logsBtn");if(b)b.click()};
+}
+function runNav(raw){
+  switch(canonicalNav(raw)){
+    case "home":goHome();return true;
+    case "history":goHistory();return true;
+    case "explore":goExplore();return true;
+    case "settings":goSettings();return true;
+  }
+  return false;
+}
+/* Top menu (⋮): toggle + items reuse the existing drawer actions */
+function closeTopMenu(){
+  const menu=$("#topMenu"),btn=$("#topMenuBtn");
+  if(menu)menu.hidden=true;
+  if(btn)btn.setAttribute("aria-expanded","false");
+}
+function toggleTopMenu(){
+  const menu=$("#topMenu"),btn=$("#topMenuBtn");if(!menu)return;
+  menu.hidden=!menu.hidden;
+  if(btn)btn.setAttribute("aria-expanded",menu.hidden?"false":"true");
+}
+function runMenuAction(raw){
+  closeTopMenu();
+  const click=id=>{const b=$(id);if(b){b.click();return true}return false};
+  switch(normKey(raw)){
+    case "newchat":return click("#newChatBtn")||(goHome(),true);
+    case "temporarychat":case "tempchat":return click("#tempChatBtn");
+    case "memory":return click("#memoryBtn");
+    case "logs":return click("#logsBtn");
+  }
+  return false;
+}
+/* Attach: real text-file reading into the composer (no fake upload) */
+function setupAttach(){
+  const btn=$("#attachBtn");if(!btn||btn.dataset.wired)return;
+  btn.dataset.wired="1";
+  const picker=document.createElement("input");
+  picker.type="file";picker.hidden=true;
+  picker.accept=".txt,.md,.markdown,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json";
+  document.body.appendChild(picker);
+  btn.onclick=()=>picker.click();
+  picker.onchange=async()=>{
+    const file=picker.files&&picker.files[0];picker.value="";
+    if(!file)return;
+    if(!/\.(txt|md|markdown|csv|json|log)$/i.test(file.name)&&!/^text\//.test(file.type||"")){
+      alert("Only text files (.txt, .md, .csv, .json) can be attached right now. Image and PDF attachments are not supported yet.");
+      return;
+    }
+    if(file.size>1024*1024){alert("That file is too large to attach (maximum 1 MB).");return}
+    try{
+      const text=await file.text();
+      const input=$("#input");if(!input)return;
+      input.value="Please summarize this file and answer my questions about it ("+file.name+"):\n\n"+
+        text.slice(0,8000)+(text.length>8000?"\n\n[File truncated for length]":"");
+      autoGrow();input.focus();
+      try{input.setSelectionRange(0,0)}catch(e){}
+    }catch(e){alert("That file could not be read. Please try another text file.")}
+  };
+}
+/* One delegated listener for cards, chips, nav, recent chats and menu */
+document.addEventListener("click",e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  const menuItem=t.closest("[data-menu-action]");
+  if(menuItem){e.preventDefault();runMenuAction(menuItem.getAttribute("data-menu-action"));return}
+  if(t.closest("#topMenuBtn")){e.preventDefault();toggleTopMenu();return}
+  if(!t.closest("#topMenu"))closeTopMenu();
+  const recent=t.closest("[data-recent-chat-id],.recent-item[data-chat-id]");
+  if(recent){e.preventDefault();
+    openChatById(recent.getAttribute("data-recent-chat-id")||recent.getAttribute("data-chat-id"));return}
+  const seeAll=t.closest("[data-seeall-prompt]");
+  if(seeAll){
+    e.preventDefault();
+    const modal=$("#modal");if(modal)modal.hidden=true;
+    const prompt=seeAll.getAttribute("data-seeall-prompt")||"";
+    if(/[\s:]$/.test(prompt))fillComposer(prompt,seeAll.getAttribute("data-seeall-mode")||"auto","Message Sardar AI…");
+    else{setMode(seeAll.getAttribute("data-seeall-mode")||"auto");setActiveNav("home");enqueue(prompt)}
+    return;
+  }
+  const actionEl=t.closest("[data-action],[data-quick-action],.qa-card,.quick-action,.action-card");
+  if(actionEl&&runQuickAction(actionEl.getAttribute("data-action")||actionEl.getAttribute("data-quick-action")||actionEl.textContent,actionEl)){
+    e.preventDefault();return;
+  }
+  const navEl=t.closest("[data-nav]")||t.closest("#bottomNav button,.bottom-nav button,.bottom-navigation button,[data-bottom-nav] button");
+  if(navEl&&runNav((navEl.getAttribute&&navEl.getAttribute("data-nav"))||navEl.textContent)){
+    e.preventDefault();return;
+  }
+  const chip=t.closest("[data-chip],.home-chip,.chip,.suggestion-chip");
+  if(chip){e.preventDefault();runChip(chip)}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){closeTopMenu();return}
+  if(e.key!=="Enter"&&e.key!==" ")return;
+  const t=e.target;if(!t||!t.closest)return;
+  if(["BUTTON","A","INPUT","TEXTAREA","SELECT"].includes(t.tagName))return;
+  const el=t.closest("[data-action],[data-nav],[data-menu-action],[data-chip],.recent-item[data-chat-id]");
+  if(el){e.preventDefault();el.click()}
+});
+(function initHomeNav(){
+  const input=$("#input");
+  if(input&&/bhejo|likho/i.test(input.placeholder||"")){
+    input.placeholder="Message Sardar AI…";input.setAttribute("aria-label","Message Sardar AI");
+  }
+  const search=$("#chatSearch");
+  if(search&&/dhundo/i.test(search.placeholder||""))search.placeholder="Search chats…";
+  const progress=$("#progressText");
+  if(progress&&/soch/i.test(progress.textContent||""))progress.textContent="Thinking…";
+  const sel=$("#modeSelect");
+  if(sel)sel.addEventListener("change",syncHeader);
+  setupAttach();
+  setActiveNav("home");
+  renderRecentChats();
+})();
+
+/* Startup */
 if(chats.length)currentId=chats.slice().sort((a,b)=>b.updated-a.updated)[0].id;
 renderChatList();renderMessages();syncHeader();setupMic();checkReminders();
-log("start","Sardar AI web khula");
+log("start","Sardar AI web opened");
 
 </script>
 </body>

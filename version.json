@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4007",
-  "versionCode": 22,
+  "versionName": "2.4008",
+  "versionCode": 23,
   "apkParts": [
     "SardarAI.apk.b64.001",
     "SardarAI.apk.b64.002",
@@ -12,6 +12,6 @@
     "SardarAI.apk.b64.008",
     "SardarAI.apk.b64.009"
   ],
-  "sha256": "08e3ea9332eec11d6376777a78f2febcb9c3ea0e5f8d4fda939a2c8800f33001",
-  "notes": "UI polish: menu cream sheet, webapp design, pics intent fix (sandals pics asal)."
+  "sha256": "f4acba98e6439e9c62f2b89499ca1163ba307db18a9053937d4fe619f2ea13f7",
+  "notes": "Professional English home design with Quick Actions, Recent Chats and bottom navigation."
 }
