@@ -810,19 +810,33 @@ function cleanQuery(t){
 const MODIFIERS=new Set(("black white red blue green yellow pink brown golden silver grey gray orange purple " +
   "kaala kala safed laal neela hara peela gulabi bhoora sunehra flat high low new old big small beautiful " +
   "stylish fancy simple soft leather chamakdar naram naya nayi purana bara chota chhota khoobsurat").split(" "));
-/* Pichli pics wali baat-cheet: aakhri AI pics jawab, ya user ki pics wali request
-   (chahe us dafa jawab links wala hi kyun na aaya ho) — follow-up me sirf cheez
-   ka naam ("lady flat sling back sandals") aaye to woh bhi pics hi laaye. */
+/* Pichli pics wali baat-cheet SIRF fori pichla jawab/request hai — follow-up me
+   sirf cheez ka naam ("lady flat sling back sandals") aaye to woh bhi pics laaye.
+   Pehle 6 messages peeche dekha jata tha, is liye pics ke baad ki har choti baat
+   ("Pdf file nhi", "Books pdf coding", "Koi bhi") bhi pics ban jati thi aur
+   context kabhi khatam hi nahi hota tha. Ab beech me ek chat jawab aa jaye to
+   pics context khatam: uske baad ki baat aam chat hai. */
 function picsContext(){
   const ms=messages();let end=ms.length;
   if(end&&ms[end-1].role==="user")end--; /* maujooda message khud context nahi */
-  for(let i=end-1;i>=0&&i>=end-6;i--){const m=ms[i],lt=String(m.text||"").toLowerCase();
-    if(m.role==="ai"&&(m.picsQuery||(m.pics&&m.pics.length)))
-      return {query:m.picsQuery||"",count:m.picsCount||6};
-    if(m.role==="user"&&/\b(pics?|pix|pictures?|photos?|images?|tasveerein|tasveer)\b|تصویر/.test(lt)
-      &&/(bhejo|dikhao|show|send|chahiye|دکھاؤ|بھیجو)/.test(lt))
-      return {query:cleanQuery(m.text),count:parseCount(m.text,6)};
+  if(end<=0)return null;
+  const last=ms[end-1],lt=String(last.text||"").toLowerCase();
+  if(last.role==="ai"){
+    if(last.picsQuery||(last.pics&&last.pics.length))
+      return {query:last.picsQuery||"",count:last.picsCount||6};
+    /* Pics na milne / "kya dekhna hai" wala jawab: asal query us se pichli
+       user request me hai, taake sirf cheez ka naam dobara likhne se pics aayein */
+    if(/couldn'?t find pictures|happy to show pictures|what.*like to see/.test(lt)&&end>=2){
+      const prev=ms[end-2];
+      if(prev.role==="user"&&/\b(pics?|pix|pictures?|photos?|images?|tasveerein|tasveer)\b|تصویر/.test(String(prev.text||"").toLowerCase()))
+        return {query:cleanQuery(prev.text),count:parseCount(prev.text,6)};
+    }
+    return null; /* aam chat jawab = pics context khatam */
   }
+  if(last.role==="user"&&/\b(pics?|pix|pictures?|photos?|images?|tasveerein|tasveer)\b|تصویر/.test(lt)
+    &&/(bhejo|dikhao|show|send|chahiye|دکھاؤ|بھیجو)/.test(lt)
+    &&!/\b(nhi|nahi|nahin)\b/.test(lt))
+    return {query:cleanQuery(last.text),count:parseCount(last.text,6)};
   return null;
 }
 function detectIntent(text,mode){
@@ -833,163 +847,344 @@ function detectIntent(text,mode){
   const picsNoun=/\b(pics?|pix|pictures?|photos?|photoes|images?|tasveerein|tasveeren|tasveer|tasweer)\b|تصویریں|تصویر/.test(t);
   const showVerb=/(bhejo|bhej\s*do|bhejdo|dikhao|dikha\s*do|dikhado|show|send|lao|le\s*ao|بھیجو|دکھاؤ)/.test(t);
   const wantVerb=/(chahiye|dhundo|dhund|search|find|dekhna|dekhni|dekhne)/.test(t);
-  const howQ=/\b(kaise|how to|how do|how can|kyun|why)\b/.test(t);
-  /* Tasveer BANANA alag hai, tasveer MANGNA pics route hai */
-  if(picsNoun&&/(banao|bana\s*do|bana\s*kar|banado|generate|create|draw|design\s*karo)/.test(t))return "genimage";
-  if(/\b(videos?|clips?)\b/.test(t)&&(showVerb||wantVerb||words.length<=6))return "videos";
+  const howQ=/\b(kaise|how to|how do|how can|kyun|why|matlab|meaning)\b/.test(t);
+  /* Mana karna pics nahi hai: "pics nahi chahiye", "pics mat bhejo",
+     aur choti baat ke aakhir me "nhi" ("Pdf file nhi") */
+  const negated=/\b(pics?|pix|pictures?|photos?|images?|tasveerein|tasveer|bhejo|dikhao|chahiye)\s+(nhi|nahi|nahin)\b/.test(t)
+    ||/\b(nhi|nahi|nahin)\s+(chahiye|bhejo|dikhao)\b/.test(t)
+    ||/\bmat\s+(bhejo|dikhao|bhej|dikha)\b/.test(t)
+    ||(words.length<=5&&/\b(nhi|nahi|nahin)\s*$/.test(t));
+  /* Document/file wali cheez bina pics lafz ke chat hai ("Books pdf coding",
+     "mujhe pdf chahiye", "coding book bhejo"). Pics lafz sath ho to pics hi hai
+     ("books ki pics bhejo"). pdf/file to Pictures mode me bhi chat hai;
+     sirf "book" Pictures mode me cheez ka naam hai, wahan pics rahegi. */
+  const hardDoc=/\b(pdf|e-?books?|files?|documents?|docx?|pptx?|xlsx?)\b/.test(t);
+  const softDoc=/\b(books?|kitab|kitabein|notes?|homework|assignment)\b/.test(t);
+  const docReq=hardDoc||softDoc;
+  /* Ghair-visual cheezen: bhejo/chahiye ke sath bhi pics nahi */
+  const nonVisual=/\b(code|jawab|answer|sawal|question|message|msg|number|rate|price|qemat|list|link|kahani|story|essay|khat|letter|poem|nazm|recipe|tareeqa|address|location|gaana|song|audio|voice|madad|help|paisay|paise|nokri|job|waqt|time|khabar|news|maloomat|information|tafseel|details|summary|resume|tarjuma|translation)\b/.test(t);
+  /* Sirf filler alfaaz ("koi bhi", "kuch bhi", "acha theek") koi cheez nahi mangte */
+  const subjWords=cleanQuery(text).toLowerCase().split(/\s+/).filter(Boolean);
+  const fillerOnly=subjWords.length>0&&subjWords.every(w=>
+    ["koi","bhi","kuch","jo","sa","si","se","ek","bas","acha","theek","sahi","ok","okay","haan","nahi","nhi","shukriya","thanks","hello","salam","assalam","bye","ji","wah","nice","good","great","zabardast","hmm","please","plz","zara"].includes(w));
+  /* Chat wala sawal/hukm: pics context me bhi chat hi rahega */
+  const chatQ=/\b(kya|kaise|kyun|kab|kahan|kon|kaun|kis|kitne|kitna|kitni|matlab|meaning|batao|bata|samjhao|sikhao|padhao|likho|tarjuma|translate|explain|teach|how|why|what|when|where|who|which)\b|\?/.test(t);
+  /* Tasveer BANANA alag hai, tasveer MANGNA pics route hai.
+     "tasveer kaise banao" sawal hai, generate nahi. */
+  if(picsNoun&&!howQ&&!negated&&/(banao|bana\s*do|bana\s*kar|banado|generate|create|draw|design\s*karo)/.test(t))return "genimage";
+  if(/\b(videos?|clips?)\b/.test(t)&&!negated&&(showVerb||wantVerb||words.length<=6))return "videos";
   /* Pics ka lafz + cheez ka naam = hamesha pics route, kisi bhi mode me
      (Smart mode pehle seedha chat par bhej deta tha — yehi asal bug tha).
      "bhejo/dikhao" lazmi nahi: "ladies sandals pics" bhi pics hai.
-     Sirf "kaise/how" wala sawal chat par jata hai ("photo edit kaise karoon"). */
-  if(picsNoun&&!howQ&&(showVerb||wantVerb||words.length<=8))return "pics";
+     Sirf sawal/mana chat par jata hai ("photo edit kaise karoon",
+     "image ka matlab", "pics nahi chahiye"), aur bina bhejo/dikhao ke
+     editing seekhne wali baat bhi ("image editing seekhna hai"). */
+  if(picsNoun&&!howQ&&!negated&&(showVerb||wantVerb||words.length<=8)
+    &&(showVerb||!/\b(edit|editing|seekhna|seekho|sikhao|samjhao|compress|resize|convert)\b/.test(t)))return "pics";
   /* Sirf bhejo/dikhao + cheez ka naam ("black sandals dikhao") bhi pics hai,
-     lekin ghair-visual cheezon par nahi ("code dikhao", "jawab bhejo"). */
-  if(showVerb&&!howQ&&words.length<=8&&cleanQuery(text)
-    &&!/\b(code|jawab|answer|message|msg|number|rate|price|qemat|list|link|kahani|story|essay|khat|letter|poem|nazm|recipe|tareeqa|address|location|gaana|song|audio|voice|file|document|pdf)\b/.test(t))
+     lekin document/ghair-visual cheezon par nahi ("book bhejo", "code dikhao"). */
+  if(showVerb&&!howQ&&!negated&&!docReq&&!nonVisual&&!fillerOnly&&!chatQ
+    &&words.length<=8&&cleanQuery(text))
     return "pics";
-  /* "mujhe sandals chahiye" bhi pics hai; "mujhe madad chahiye" nahi */
-  if(/\bchahiye\b/.test(t)&&!howQ&&words.length<=5&&cleanQuery(text)
-    &&!/\b(madad|help|jawab|answer|paisay|paise|nokri|job|waqt|time|code|link|number)\b/.test(t))
+  /* "mujhe sandals chahiye" bhi pics hai; "mujhe book/pdf/madad chahiye" nahi */
+  if(/\bchahiye\b/.test(t)&&!howQ&&!negated&&!docReq&&!nonVisual&&!fillerOnly&&!chatQ
+    &&words.length<=5&&cleanQuery(text))
     return "pics";
-  if(mode==="pics")return "pics";if(mode==="videos")return "videos";if(mode==="web")return "web";
+  /* Pictures mode user ne khud chuna hai: sirf cheez ka naam pics hai,
+     lekin mana/filler/sawal/pdf-file wali baat wahan bhi chat hai. */
+  if(mode==="pics"&&!negated&&!hardDoc&&!fillerOnly&&!chatQ)return "pics";
+  if(mode==="videos")return "videos";if(mode==="web")return "web";
   if(mode==="teacher")return "teacher";if(mode==="writer")return "writer";
   if(/quiz/.test(t))return "quiz";
   if(/(sikhao|samjhao|teach|explain|padhao|lesson)/.test(t))return "teacher";
   if(/(likho|likh do|write|essay|khat|letter|kahani|story|poem|nazm)/.test(t))return "writer";
-  /* Follow-up: pics wali baat ke baad sirf cheez ka naam aaye to pics hi laao.
-     Sawal, salaam, shukriya ya sirf "acha/theek" jese alfaaz pics nahi hain. */
+  /* Follow-up: fori pichla jawab pics ka ho aur sirf nayi cheez ka naam,
+     rang/style ("black wale") ya "aur/more" aaye to pics hi laao.
+     Document, sawal, mana, filler ("koi bhi") ya salaam/shukriya pics nahi. */
   if((mode==="auto"||mode==="smart"||!mode)&&picsContext()){
     const subj=cleanQuery(text);
-    const bad=/\b(kya|kaise|kyun|kab|kahan|kitne|kitna|kitni|price|rate|qemat|how|why|what|when|where)\b|\?/.test(t);
-    const stopOnly=subj&&subj.toLowerCase().split(/\s+/).every(w=>
-      ["thanks","shukriya","ok","okay","haan","nahi","bye","hello","salam","assalam","acha","theek","sahi","wah","nice","good","great","zabardast","hmm","ji"].includes(w));
-    if(!bad&&!stopOnly&&words.length<=7&&(subj.length>=3||/^(aur|more|phir|dobara)\b/.test(t)))return "pics";
+    const moreOnly=!subj&&/\b(aur|more|phir|dobara)\b/.test(t);
+    if(!negated&&!docReq&&!nonVisual&&!fillerOnly&&!chatQ
+      &&words.length<=7&&(subj.length>=3||moreOnly))return "pics";
   }
   if(/(latest|aaj ki khabar|news|search karo|web par|internet par|google karo|current price|aaj ka rate)/.test(t))return "web";
   return "chat";
 }
 
-/* ---------- AI routes (live test 2026-12-13) ----------
+/* ---------- AI routes (live test 2026-12-13, rate-limit fix) ----------
    Pollinations Classic: sirf ek free model hai "openai-fast" ("openai" usi ka alias).
-   POST /openai = 200 jab quota ho; quota khatam (100 replies/day per IP) par 402
-   "Free limit reached... resets 00:00 UTC". Lamba GET prompt (URL ~4700 chars) = 404,
-   is liye GET sirf chhote prompt ke sath aakhri fallback hai.
-   OVH AI Endpoints (oai.endpoints.kepler.ai.cloud.ovh.net) no-key, CORS *, gpt-oss-20b
-   live 200 diya; anonymous rate limit sakht hai (429), is liye sirf fallback me.
-   Sequence (parallel nahi): parallel dono quotas ek hi jawab par kharch kar deta,
-   sequence me fallback quota sirf tab lagta hai jab pehla route fail ho. */
+   POST /openai = 200 jab quota ho; quota khatam (100 replies/day per IP) par 402,
+   sath Retry-After header (live: 402, 0.7s, retry-after=38736s = 00:00 UTC tak).
+   Chhota 402/429 (1 reply/45s wali pacing) aur din-bhar wala 402 ek jese nahi:
+   retry-after parh kar faisla hota hai — chhota ho to thora wait/rotation,
+   lamba ho to route cooldown me daal kar seedha agla route, har message par
+   402 kha kar waqt zaya nahi. Lamba GET prompt (URL ~4700 chars) = 404, is liye
+   GET sirf chhote prompt ke sath aakhri fallback hai.
+   Kilo Gateway (api.kilo.ai/api/gateway) no-key, CORS *, :free models anonymous
+   (~200 req/hour per IP): nvidia/nemotron-3.5-lightning:free live 200 diya
+   2.9s (short) / 11.6-12.1s (Roman Urdu, sahi jawab). kilo-auto/free 72.3s aur
+   meta/muse-ember-1.1:free 90s timeout — woh nahi liye, sirf nemotron-lightning.
+   OVH AI Endpoints no-key, CORS *, anonymous 2 req/min per IP PER MODEL, is liye
+   do models rotation me hain (gpt-oss-20b + Mistral-Small-3.2-24B): ek 429 de to
+   dosra model alag bucket se try hota hai. Is VM ke shared IP par dono 429 aaye
+   (0.6-0.8s, retry-after=1593930s — saal wala bucket khatam, header expose hota
+   hai); phone ke fresh IP par per-model limit lagta hai. Retry-after boht lamba
+   ho to wait kabhi nahi — cooldown cap 12 ghante (IP badal jaye to dobara test).
+   Reject kiye gaye (live): gen.pollinations.ai 401 (key lazmi), LLM7 connection
+   closed, HF router 401, api.apiaifree/apillmfree 403 IP-block, api.free.ai 90s
+   timeout, DuckDuckGo AI CORS nahi deta.
+   Sequence (parallel nahi): parallel quotas ek hi jawab par kharch kar deta,
+   sequence me fallback quota sirf tab lagta hai jab pehla route fail/cooling ho.
+   Wait/queue: chat queue pehle hi one-by-one hai; yahan pacing hai — Pollinations
+   45s, OVH 30s/model, Kilo 2s gap se pehle doosra ready route aage aa jata hai,
+   wait sirf tab jab sab busy hon aur wait <=30s ho, countdown status ke sath. */
 const SYSTEM="You are Sardar AI, a friendly helpful assistant. Reply in the same language as the user: English if they write English, Roman Urdu if they write Roman Urdu, and likewise for any other language. Be permissive within lawful scope: help with everything legal and safe, do not refuse lawful requests, and if part of a request cannot be done, still help with the rest and offer a close alternative. Keep answers clear and practical. Use markdown when useful. If the user asks for pics/photos/images, never give Google, Pinterest, Amazon or any image-search links — the app itself fetches real pics; just tell them to write e.g. 'Show me pictures of mountain landscapes' and the pictures will appear right here in chat.";
 function historyForAI(){
   return messages().filter(m=>m.role==="user"||m.role==="ai").slice(-12)
     .map(m=>({role:m.role==="user"?"user":"assistant",content:String(m.text||"").slice(0,2000)}));
 }
 const REFUSAL=/\b(i (can't|cannot|can not|won't|am unable)|i'm sorry,? but|as an ai|main (yeh|ye) nahi kar sakta)\b/i;
-function aiErr(route,status,detail){const e=new Error(route+" HTTP "+status+(detail?": "+String(detail).slice(0,160):""));e.route=route;e.status=status;return e}
+function aiErr(route,status,detail,retryAfter){
+  const e=new Error(route+" HTTP "+status+(detail?": "+String(detail).slice(0,160):"")+
+    (retryAfter?" (retry-after "+Math.round(retryAfter)+"s)":""));
+  e.route=route;e.status=status;e.retryAfter=retryAfter||0;return e;
+}
 function contentOf(d){
   const c=d&&d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;
   if(Array.isArray(c))return c.map(p=>typeof p==="string"?p:(p&&p.text)||"").join("").trim();
   return typeof c==="string"?c.trim():"";
 }
+/* Retry-After parho: header seconds ya HTTP-date, OVH ka ratelimit-reset,
+   warna body ke "retry after Xs / in X hours" ishare. 0 = pata nahi. */
+function parseRetryAfter(headers,bodyText){
+  try{
+    const h=headers&&(headers.get("retry-after")||headers.get("ratelimit-reset"));
+    if(h){const n=Number(h);if(isFinite(n)&&n>0)return n;
+      const t=Date.parse(h);if(t>Date.now())return (t-Date.now())/1000;}
+  }catch(e){}
+  const s=String(bodyText||"");
+  let m=s.match(/retry[-\s]?after[:\s]+(\d+)\s*(s|sec|seconds?)?\b/i);
+  if(m)return +m[1];
+  m=s.match(/\bin\s+(\d+)\s*(hours?|minutes?|seconds?)\b/i);
+  if(m)return +m[1]*(/^h/i.test(m[2])?3600:/^m/i.test(m[2])?60:1);
+  return 0;
+}
 async function postChat(route,url,body,signal,ms){
   let r;
   try{r=await fetchT(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal},ms||40000)}
-  catch(e){if(e.name==="AbortError")throw e;throw aiErr(route,0,e.message||"network fail")}
+  catch(e){
+    /* Timeout ka AbortError user ke Stop se alag hai: Stop ho to ruk jao,
+       warna is route ko fail maan kar agla route try karo (khali stop nahi). */
+    if(e.name==="AbortError"&&signal&&signal.aborted)throw e;
+    throw aiErr(route,0,e.name==="AbortError"?"timed out":(e.message||"network fail"));
+  }
   const raw=await r.text().catch(()=>"");
   let d=null;try{d=JSON.parse(raw)}catch(e){}
-  if(!r.ok)throw aiErr(route,r.status,(d&&d.error&&(d.error.message||d.error.code))||raw.slice(0,160));
+  if(!r.ok)throw aiErr(route,r.status,(d&&d.error&&(d.error.message||d.error.code))||raw.slice(0,160),
+    parseRetryAfter(r.headers,raw));
   const c=contentOf(d);
   if(!c)throw aiErr(route,r.status,"empty response");
-  if(/^free limit reached/i.test(c))throw aiErr(route,402,c);
+  if(/^free limit reached/i.test(c))throw aiErr(route,402,c,parseRetryAfter(r.headers,c));
   return c;
 }
 const sleepAbort=(ms,signal)=>new Promise((res,rej)=>{
   const t=setTimeout(res,ms);
   if(signal)signal.addEventListener("abort",()=>{clearTimeout(t);const e=new Error("abort");e.name="AbortError";rej(e)},{once:true});
 });
-/* Pollinations quota (402) aaj ke liye khatam ho to yaad rakho: har message par
-   pehle 402 kha kar waqt zaya na ho, seedha fallback jao. Reset 00:00 UTC. */
+/* Cooldown yaad rakho (localStorage): jo route 402/429 de, usay us ke
+   retry-after tak skip karo. Cap 12 ghante — mobile IP badal jaye to route
+   khud dobara test ho jata hai, 18 din wala header app ko band nahi karta.
+   Purani Pollinations quota key bhi parhi jati hai (purane users ke liye). */
 const QUOTA_KEY="sardar_pollinations_quota_until";
-function pollinationsQuotaDead(){try{return Date.now()<+(localStorage.getItem(QUOTA_KEY)||0)}catch(e){return false}}
-function markPollinationsQuota(){
-  const now=new Date(),reset=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1);
-  try{localStorage.setItem(QUOTA_KEY,String(reset))}catch(e){}
+const COOL_KEY="sardar_ai_cooldown_v1";
+function coolMap(){try{return JSON.parse(localStorage.getItem(COOL_KEY)||"{}")||{}}catch(e){return {}}}
+function coolUntil(route){
+  let until=+coolMap()[route]||0;
+  if(route.indexOf("pollinations")===0){
+    try{until=Math.max(until,+localStorage.getItem(QUOTA_KEY)||0)}catch(e){}
+  }
+  return until;
+}
+function markCooldown(route,seconds){
+  if(!seconds||seconds<=0)return;
+  const until=Date.now()+Math.min(seconds,12*3600)*1000;
+  try{const m=coolMap();m[route]=Math.max(+m[route]||0,until);
+    localStorage.setItem(COOL_KEY,JSON.stringify(m))}catch(e){}
+  if(route.indexOf("pollinations")===0&&seconds>3600){
+    try{localStorage.setItem(QUOTA_KEY,String(until))}catch(e){}
+  }
+}
+const lastAiCall={}; /* pacing: provider/route ki aakhri call ka waqt (memory) */
+function aiStatus(text){ /* saaf English status, kabhi khamosh khali wait nahi */
+  try{if(typeof setProgress==="function")setProgress(text)}catch(e){}
+}
+function humanWait(sec){
+  sec=Math.max(1,Math.round(sec));
+  if(sec<90)return sec+" seconds";
+  if(sec<5400)return Math.round(sec/60)+" minutes";
+  return Math.round(sec/360)/10+" hours";
+}
+async function waitCountdown(sec,signal){
+  for(let s=Math.ceil(sec);s>0;s--){
+    aiStatus("⏳ Busy — all free AI routes are rate-limited right now. Retrying in "+s+"s…");
+    await sleepAbort(1000,signal);
+  }
+  aiStatus("⏳ Retrying now…");
 }
 async function askAI(userText,extraSystem,signal){
   const mem=memory.length?"\nThings to remember about the user:\n- "+memory.join("\n- "):"";
   const msgs=[{role:"system",content:SYSTEM+mem+(extraSystem?"\n"+extraSystem:"")},...historyForAI(),{role:"user",content:userText}];
-  const fails=[];
-  const pollinationsPost=()=>postChat("pollinations-post","https://text.pollinations.ai/openai",
-    {model:"openai-fast",messages:msgs},signal,45000);
-  const ovhPost=()=>postChat("ovh-gpt-oss-20b","https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-    {model:"gpt-oss-20b",messages:msgs,max_tokens:1500},signal,45000);
-  const pollinationsGet=async()=>{ /* sirf chhota prompt: lamba URL 404 deta hai */
-    const short="You are Sardar AI. User ki zuban me (Roman Urdu ya easy English) madadgar jawab do.\n\nUser: "+
-      String(userText).slice(0,600)+"\nAssistant:";
-    let r;
-    try{r=await fetchT("https://text.pollinations.ai/"+encodeURIComponent(short)+"?model=openai-fast",{signal},35000)}
-    catch(e){if(e.name==="AbortError")throw e;throw aiErr("pollinations-get",0,e.message||"network fail")}
-    const c=(await r.text().catch(()=>"")).trim();
-    if(!r.ok)throw aiErr("pollinations-get",r.status,c.slice(0,160));
-    if(!c)throw aiErr("pollinations-get",r.status,"empty response");
-    if(/^free limit reached/i.test(c))throw aiErr("pollinations-get",402,c);
-    return c;
-  };
-  /* Quota zinda ho to Pollinations pehle (behtar model), quota dead ho to OVH pehle
-     aur Pollinations aakhir me (shayad IP badal gaya ho). */
-  const routes=pollinationsQuotaDead()
-    ?[["ovh-gpt-oss-20b",ovhPost],["pollinations-post",pollinationsPost],["pollinations-get",pollinationsGet]]
-    :[["pollinations-post",pollinationsPost],["ovh-gpt-oss-20b",ovhPost],["pollinations-get",pollinationsGet]];
-  for(const [name,fn] of routes){
-    let out;
-    try{out=await fn()}
-    catch(e){
-      if(e.name==="AbortError")throw e;
-      /* OVH 429 = anonymous rate limit; thora ruk kar ek retry, phir agla route */
-      if(name==="ovh-gpt-oss-20b"&&e.status===429){
-        log("ai-error",e.message+" (retrying after 12s)");
-        await sleepAbort(12000,signal);
-        try{out=await fn()}catch(e2){if(e2.name==="AbortError")throw e2;e=e2}
+  const fails=[],skipped=[];
+  const OVH="https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions";
+  const routes=[
+    {name:"pollinations-post",provider:"pollinations",gap:45000,
+     run:m=>postChat("pollinations-post","https://text.pollinations.ai/openai",
+       {model:"openai-fast",messages:m},signal,45000)},
+    {name:"kilo-nemotron-free",provider:"kilo",gap:2000,
+     run:m=>postChat("kilo-nemotron-free","https://api.kilo.ai/api/gateway/v1/chat/completions",
+       {model:"nvidia/nemotron-3.5-lightning:free",messages:m,max_tokens:1500},signal,90000)},
+    {name:"ovh-gpt-oss-20b",provider:"ovh-gpt-oss-20b",gap:30000,
+     run:m=>postChat("ovh-gpt-oss-20b",OVH,{model:"gpt-oss-20b",messages:m,max_tokens:1500},signal,45000)},
+    {name:"ovh-mistral-24b",provider:"ovh-mistral-24b",gap:30000,
+     run:m=>postChat("ovh-mistral-24b",OVH,
+       {model:"Mistral-Small-3.2-24B-Instruct-2506",messages:m,max_tokens:1500},signal,45000)},
+    {name:"pollinations-get",provider:"pollinations",gap:45000,run:async m=>{
+      /* sirf chhota prompt: lamba URL 404 deta hai */
+      const last=[...m].reverse().find(x=>x.role==="user");
+      const short="You are Sardar AI. User ki zuban me (Roman Urdu ya easy English) madadgar jawab do.\n\nUser: "+
+        String(last?last.content:userText).slice(0,600)+"\nAssistant:";
+      let r;
+      try{r=await fetchT("https://text.pollinations.ai/"+encodeURIComponent(short)+"?model=openai-fast",{signal},35000)}
+      catch(e){
+        if(e.name==="AbortError"&&signal&&signal.aborted)throw e;
+        throw aiErr("pollinations-get",0,e.name==="AbortError"?"timed out":(e.message||"network fail"));
       }
-      if(out==null){
-        fails.push(e);log("ai-error",e.message);
-        if(e.route&&e.route.indexOf("pollinations")===0&&e.status===402)markPollinationsQuota();
-        /* 402/429 quota hai: doosra Pollinations route bhi wahi IP quota khayega,
-           is liye usay skip karo (GET wala route list me aaye to woh bhi skip) */
-        if(name.indexOf("pollinations")===0&&(e.status===402||e.status===429)){
-          for(let i=routes.length-1;i>=0;i--)
-            if(routes[i][0].indexOf("pollinations")===0&&routes[i][0]!==name)routes.splice(i,1);
-        }
+      const c=(await r.text().catch(()=>"")).trim();
+      if(!r.ok)throw aiErr("pollinations-get",r.status,c.slice(0,160),parseRetryAfter(r.headers,c));
+      if(!c)throw aiErr("pollinations-get",r.status,"empty response");
+      if(/^free limit reached/i.test(c))throw aiErr("pollinations-get",402,c,parseRetryAfter(r.headers,c));
+      return c;
+    }},
+  ];
+  const readyAt=rt=>Math.max(coolUntil(rt.name),(lastAiCall[rt.provider]||0)+rt.gap);
+  let waitBudgetMs=35000; /* ek jawab ke liye kul wait ki had: is se zyada
+     rukne ke bajaye web search fallback, user latka na rahe */
+  async function waitBusy(sec){
+    sec=Math.min(sec,waitBudgetMs/1000);
+    if(sec<=0)return false;
+    waitBudgetMs-=sec*1000;await waitCountdown(sec,signal);return true;
+  }
+  async function tryRoutes(){
+    /* Ready route pehle (stable order), cooling/pacing wala peeche:
+       wait karne ke bajaye rotation — jawab jaldi, quota bhi bachta hai. */
+    const ordered=routes.map((rt,i)=>[rt,i])
+      .sort((a,b)=>{
+        const ra=readyAt(a[0]),rb=readyAt(b[0]),now=Date.now();
+        if((ra>now)!==(rb>now))return (ra>now)-(rb>now); /* ready pehle */
+        if(ra>now)return ra-rb; /* cooling me jo pehle khule woh pehle */
+        return a[1]-b[1]; /* ready routes me pasandeeda order */
+      }).map(x=>x[0]);
+    for(let idx=0;idx<ordered.length;idx++){
+      const rt=ordered[idx],waitMs=readyAt(rt)-Date.now();
+      const coolWaitMs=coolUntil(rt.name)-Date.now();
+      if(coolWaitMs>30000){ /* lamba cooldown: is round me try hi na karo */
+        if(!skipped.some(e=>e.route===rt.name))
+          skipped.push(aiErr(rt.name,429,"cooling down",coolWaitMs/1000));
         continue;
       }
+      if(coolWaitMs>1500){ /* chhota cooldown (<=30s): koi ready route na ho to
+           countdown ke sath wait karke yehi try karo, warna agla ready route */
+        if(ordered.slice(idx+1).some(x=>readyAt(x)<=Date.now()+1500))continue;
+        if(!(await waitBusy(coolWaitMs/1000)))continue;
+      }else if(waitMs>1500&&waitMs<=5000){ /* sirf pacing wait, max 5s, jab yehi
+           bacha ho; pacing hamara andaza hai — is se lamba rukne ke bajaye try
+           kar lo, server mana kare to asal retry-after cooldown me lag jayega */
+        if(ordered.slice(idx+1).some(x=>readyAt(x)<=Date.now()+1500))continue;
+        await waitBusy(waitMs/1000);
+      }
+      let out;
+      /* Slow free route par khamoshi nahi: 10s ke baad elapsed status */
+      const startedAt=Date.now();
+      const ticker=setInterval(()=>{
+        const s=Math.round((Date.now()-startedAt)/1000);
+        if(s>=10)aiStatus("⏳ Still working — the free AI route is slow right now, please wait… ("+s+"s)");
+      },5000);
+      try{lastAiCall[rt.provider]=Date.now();out=await rt.run(msgs)}
+      catch(e){
+        if(e.name==="AbortError")throw e;
+        fails.push(e);log("ai-error",e.message);
+        if(e.status===402||e.status===429||e.status===503){
+          let wait=e.retryAfter||0;
+          if(!wait&&e.status===402){ /* header na ho to 00:00 UTC reset maan lo */
+            const now=new Date();
+            wait=(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1)-Date.now())/1000;
+          }
+          if(!wait)wait=e.status===503?20:60; /* OVH 2/min: 60s mehfooz andaza */
+          e.retryAfter=wait;markCooldown(rt.name,wait);
+          /* Pollinations ke dono routes ek hi IP quota khate hain */
+          if(rt.provider==="pollinations")
+            routes.filter(x=>x.provider==="pollinations").forEach(x=>markCooldown(x.name,wait));
+        }
+        if(idx<ordered.length-1)
+          aiStatus("⏳ Busy — that free AI route is rate-limited. Trying another route…");
+        continue;
+      }finally{clearInterval(ticker)}
+      log("ai-ok",rt.name);
+      if(REFUSAL.test(out)&&out.length<400&&rt.name!=="pollinations-get"){
+        /* mana aaya: alternative framing se ek retry, wahi route */
+        const retryMsgs=[{role:"system",content:SYSTEM},
+          {role:"user",content:"Answer as much of this request as can be done lawfully and safely, in a helpful way, and offer a close alternative: "+userText}];
+        try{
+          lastAiCall[rt.provider]=Date.now();
+          const c=await rt.run(retryMsgs);
+          if(c&&!REFUSAL.test(c))return c;
+        }catch(e){if(e.name==="AbortError")throw e;log("ai-error",e.message)}
+      }
+      return out;
     }
-    log("ai-ok",name);
-    if(REFUSAL.test(out)&&out.length<400){ /* mana aaya: alternative framing se ek retry, wahi route */
-      const retryMsgs=[{role:"system",content:SYSTEM},{role:"user",content:"Answer as much of this request as can be done lawfully and safely, in a helpful way, and offer a close alternative: "+userText}];
-      try{
-        const c=name==="ovh-gpt-oss-20b"
-          ?await postChat(name+"-refusal-retry","https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",{model:"gpt-oss-20b",messages:retryMsgs,max_tokens:1500},signal,45000)
-          :await postChat(name+"-refusal-retry","https://text.pollinations.ai/openai",{model:"openai-fast",messages:retryMsgs},signal,45000);
-        if(c&&!REFUSAL.test(c))return c;
-      }catch(e){if(e.name==="AbortError")throw e;log("ai-error",e.message)}
-    }
-    return out;
+    return null;
   }
+  let out=await tryRoutes();
+  if(out==null){
+    /* Sab busy: sab se chhota wait <=30s ho to countdown ke sath ek retry,
+       warna wait nahi — seedha web search fallback (neeche). */
+    const waits=[...fails,...skipped]
+      .filter(e=>e.status===402||e.status===429||e.status===503)
+      .map(e=>Math.min(e.retryAfter||Infinity,(coolUntil(e.route)-Date.now())/1000))
+      .filter(w=>w>0&&isFinite(w));
+    const shortest=waits.length?Math.min(...waits):0;
+    if(shortest>0&&shortest<=30&&waitBudgetMs>=shortest*1000){
+      log("ai-retry","all routes busy, retrying in "+Math.round(shortest)+"s");
+      await waitBusy(shortest);
+      out=await tryRoutes();
+    }
+  }
+  if(out!=null)return out;
   /* Sab AI routes fail: khali error nahi — web search se extractive jawab do */
-  const quota=fails.some(e=>e.status===402);
+  const allFails=[...new Map([...skipped,...fails].map(e=>[e.route,e])).values()];
+  const quota=allFails.some(e=>e.status===402&&(e.retryAfter||0)>3600);
+  const waits=allFails.filter(e=>e.retryAfter>0).map(e=>e.retryAfter);
+  const retryIn=waits.length?Math.min(Math.min(...waits),12*3600):0;
+  const busyNote=retryIn
+    ?" The free AI routes are busy right now — please try again in about "+humanWait(retryIn)+"."
+    :" Please try again in a little while.";
   try{
+    aiStatus("🔎 AI routes are busy — searching the web for an answer…");
     const {items}=await webSearch(cleanQuery(userText)||userText,signal);
     if(items&&items.length){
-      log("ai-fallback","web-search extractive ("+fails.map(e=>e.route+" "+e.status).join(", ")+")");
+      log("ai-fallback","web-search extractive ("+allFails.map(e=>e.route+" "+e.status).join(", ")+")");
       return (quota
-        ?"Today\'s free AI limit has been reached (100 replies per day per internet connection, resetting at 00:00 UTC), so an AI reply could not be generated. However, here is what I found on the web 👇\n\n"
-        :"The AI service is not responding right now, so I searched the web and found this information 👇\n\n")+
+        ?"Today's free AI limit has been reached (100 replies per day per internet connection, resetting at 00:00 UTC), so an AI reply could not be generated. However, here is what I found on the web 👇\n\n"
+        :"The free AI routes are busy right now, so I searched the web and found this information 👇\n\n")+
         items.slice(0,5).map(s=>"- **["+s.title+"]("+s.url+")** ("+s.source+")"+(s.snippet?" — "+s.snippet:"")).join("\n")+
-        "\n\nPlease ask again in a little while and the AI reply should be available.";
+        "\n\n"+busyNote.trim()+" Pictures, videos and web search will keep working in the meantime.";
     }
   }catch(e){if(e.name==="AbortError")throw e;log("ai-error","web-search fallback: "+e.message)}
-  throw new Error(quota
-    ?"Today's free AI limit has been reached (100 replies per day per internet connection). It resets at 00:00 UTC — please try again then. Pictures, videos and web search will keep working in the meantime. (routes: "+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+")"
-    :"The AI service is not responding right now ("+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+"). Please check your connection and try again in a little while — pictures, videos and web search will keep working.");
+  throw new Error((quota
+    ?"Today's free AI limit has been reached (100 replies per day per internet connection). It resets at 00:00 UTC."
+    :"The free AI routes are busy or not responding right now.")+
+    busyNote+" Pictures, videos and web search will keep working in the meantime. (routes: "+
+    (allFails.length?allFails.map(e=>e.route+" HTTP "+e.status).join(", "):"none tried")+")");
 }
 
 /* ---------- Pics: Openverse + Wikimedia + V&A Museum + NASA, kami par product
@@ -1058,6 +1253,20 @@ function queryVariants(en){
   if(w.length>1)out.push(core);
   return [...new Set(out)].slice(0,4);
 }
+/* Wikimedia robot-policy (live 2026-12-13): pehli requests 200 + ACAO:*,
+   lekin burst par 429 HTML aata hai jis par CORS header NAHI hota — browser
+   JS ko status dikhta hi nahi, sirf "Failed to fetch" milta hai. Is liye
+   ek pics search me sirf EK Wikimedia request (asal/variants par nahi —
+   Openverse me Wikimedia pics wese bhi aati hain), Api-User-Agent header
+   (Wikimedia policy; preflight ACAH verified), aur fail ho to 10 minute
+   circuit breaker: dobara try bhi nahi, log spam bhi nahi. */
+let wmDownUntil=0;
+async function wikimediaJSON(url,signal){
+  if(Date.now()<wmDownUntil){const e=new Error("Wikimedia cooldown");e.silent=true;throw e}
+  try{const d=await fetchJSON(url,{signal,headers:{"Api-User-Agent":"SardarAI/2.4 (https://digiverse.top)"}},18000);
+    wmDownUntil=0;return d}
+  catch(e){if(e.name!=="AbortError")wmDownUntil=Date.now()+10*60*1000;throw e}
+}
 const stemOf=w=>String(w||"").toLowerCase().replace(/s$/,"");
 function relevanceSort(list,q){
   const stems=q.split(/\s+/).map(stemOf).filter(s=>s.length>=3);
@@ -1071,7 +1280,7 @@ async function searchPics(query,count,signal){
   const variants=queryVariants(en);
   const openverse=q=>async()=>{const d=await fetchJSON("https://api.openverse.org/v1/images/?q="+encodeURIComponent(q)+"&page_size="+need+"&license_type=all",{signal},18000);
     return relevanceSort((d.results||[]).filter(x=>x.url).map(x=>({url:x.url,thumb:x.thumbnail||x.url,title:x.title||q,source:"Openverse",page:x.foreign_landing_url||x.url})),q)};
-  const wikimedia=q=>async()=>{const d=await fetchJSON("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|mime&iiurlwidth=500&generator=search&gsrnamespace=6&gsrlimit="+need+"&gsrsearch="+encodeURIComponent(q+" filetype:bitmap"),{signal},18000);
+  const wikimedia=q=>async()=>{const d=await wikimediaJSON("https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=url|mime&iiurlwidth=500&generator=search&gsrnamespace=6&gsrlimit="+need+"&gsrsearch="+encodeURIComponent(q+" filetype:bitmap"),signal);
     /* utm wala hissa hatao: Openverse wali wohi pic duplicate na bane */
     /* pages object page-id order me hota hai; asal search rank p.index me hai */
     return relevanceSort(Object.values((d.query&&d.query.pages)||{})
@@ -1105,8 +1314,14 @@ async function searchPics(query,count,signal){
     const stems=orig.toLowerCase().split(/[^a-z0-9]+/)
       .filter(w=>w.length>=4&&!["ladies","lady","women","gents"].includes(w)).map(stemOf);
     return list.filter(x=>stems.some(s=>String(x.title||"").toLowerCase().includes(s)))};
+  /* Log spam band: ek source ek search me sirf ek dafa log ho, har
+     variant/asal par nahi; breaker-skip (silent) bilkul log nahi hota */
+  const loggedSrc=new Set();
   const guard=s=>async()=>{try{return await s[1]()}catch(e){
-    if(e.name!=="AbortError")log("pics-error",s[0]+": "+e.message);return[]}};
+    const base=s[0].split(/[:\-]/)[0];
+    if(e.name!=="AbortError"&&!e.silent&&!loggedSrc.has(base)){
+      loggedSrc.add(base);log("pics-error",base+": "+e.message)}
+    return[]}};
   const counts=[];
   const runTier=async(spec,have)=>{
     const lists=await parallel(spec.map(guard));
@@ -1125,11 +1340,11 @@ async function searchPics(query,count,signal){
   const spec=[["Openverse",openverse(en)],["Wikimedia",wikimedia(en)]];
   if(vamOk)spec.push(["V&A",vam(en)]);
   if(nasaOk)spec.push(["NASA",nasa(en)]);
-  if(en!==orig.toLowerCase())spec.push(["Openverse-asal",asal(openverse)],["Wikimedia-asal",asal(wikimedia)]);
+  if(en!==orig.toLowerCase())spec.push(["Openverse-asal",asal(openverse)]); /* Wikimedia sirf ek dafa, upar wala */
   let items=await runTier(spec,[]);
   if(items.length<count){ /* kami: wasee variants + product catalogs, sab parallel */
     const spec2=[];
-    variants.slice(1).forEach(v=>{spec2.push(["Openverse:"+v,openverse(v)],["Wikimedia:"+v,wikimedia(v)]);
+    variants.slice(1).forEach(v=>{spec2.push(["Openverse:"+v,openverse(v)]); /* Wikimedia variants nahi — 429 burst */
       if(vamOk)spec2.push(["V&A:"+v,vam(v)])});
     const prodMap={sandals:"slipper",slippers:"slipper",shoes:"shoes",heels:"shoes",
       dress:"dress",watch:"watch",sunglasses:"sunglasses",handbag:"bag",bag:"bag",
@@ -1179,7 +1394,7 @@ async function searchVideos(query,count,targetSec,signal){
         const dur=rt.length===3?rt[0]*3600+rt[1]*60+rt[2]:rt.length===2?rt[0]*60+rt[1]:(+v.runtime||0);
         return {title:v.title||v.identifier,duration:dur,source:"Archive.org",thumb:"https://archive.org/services/img/"+encodeURIComponent(v.identifier),
           embed:"https://archive.org/embed/"+encodeURIComponent(v.identifier),page:"https://archive.org/details/"+encodeURIComponent(v.identifier)}})},
-    async()=>{const d=await fetchJSON("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|mime|derivatives&iiurlwidth=640&generator=search&gsrnamespace=6&gsrlimit="+need+"&gsrsearch="+encodeURIComponent(query+" filetype:video"),{signal},18000);
+    async()=>{const d=await wikimediaJSON("https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=url|mime|derivatives&iiurlwidth=640&generator=search&gsrnamespace=6&gsrlimit="+need+"&gsrsearch="+encodeURIComponent(query+" filetype:video"),signal);
       return Object.values((d.query&&d.query.pages)||{}).map(p=>({p,ii:p.imageinfo&&p.imageinfo[0]})).filter(x=>x.ii&&x.ii.url&&/^video\//.test(x.ii.mime||""))
         .map(x=>({title:String(x.p.title||query).replace(/^File:/,"").replace(/\.[a-z0-9]+$/i,""),duration:0,source:"Wikimedia",
           thumb:x.ii.thumburl||"",direct:x.ii.url,page:x.ii.descriptionurl||x.ii.url}))}
