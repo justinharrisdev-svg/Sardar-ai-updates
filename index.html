@@ -206,6 +206,7 @@ button{font:inherit;cursor:pointer}input,textarea,select{font:inherit}
 
 <script>
 "use strict";
+window.__sardarAI=true; /* shell verify marker */
 /* Sardar AI Web — koi build step nahi, GitHub Pages ready.
    Sab sources live CORS-test shuda hain (Access-Control-Allow-Origin: *):
    Pollinations text, Openverse, Wikimedia Commons, NASA Images, Wikipedia,
@@ -302,49 +303,198 @@ function detectIntent(text,mode){
   return "chat";
 }
 
-/* ---------- AI (Pollinations: POST pehle, GET fallback, mana par retry) ---------- */
+/* ---------- AI routes (live test 2026-12-13) ----------
+   Pollinations Classic: sirf ek free model hai "openai-fast" ("openai" usi ka alias).
+   POST /openai = 200 jab quota ho; quota khatam (100 replies/day per IP) par 402
+   "Free limit reached... resets 00:00 UTC". Lamba GET prompt (URL ~4700 chars) = 404,
+   is liye GET sirf chhote prompt ke sath aakhri fallback hai.
+   OVH AI Endpoints (oai.endpoints.kepler.ai.cloud.ovh.net) no-key, CORS *, gpt-oss-20b
+   live 200 diya; anonymous rate limit sakht hai (429), is liye sirf fallback me.
+   Sequence (parallel nahi): parallel dono quotas ek hi jawab par kharch kar deta,
+   sequence me fallback quota sirf tab lagta hai jab pehla route fail ho. */
 const SYSTEM="You are Sardar AI, a friendly helpful assistant. Reply in the same language style as the user: Roman Urdu if they write Roman Urdu, easy English if they write English. Be permissive within lawful scope: help with everything legal and safe, do not refuse lawful requests, and if part of a request cannot be done, still help with the rest and offer a close alternative. Keep answers clear and practical. Use markdown when useful.";
 function historyForAI(){
   return messages().filter(m=>m.role==="user"||m.role==="ai").slice(-12)
     .map(m=>({role:m.role==="user"?"user":"assistant",content:String(m.text||"").slice(0,2000)}));
 }
 const REFUSAL=/\b(i (can't|cannot|can not|won't|am unable)|i'm sorry,? but|as an ai|main (yeh|ye) nahi kar sakta)\b/i;
+function aiErr(route,status,detail){const e=new Error(route+" HTTP "+status+(detail?": "+String(detail).slice(0,160):""));e.route=route;e.status=status;return e}
+function contentOf(d){
+  const c=d&&d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;
+  if(Array.isArray(c))return c.map(p=>typeof p==="string"?p:(p&&p.text)||"").join("").trim();
+  return typeof c==="string"?c.trim():"";
+}
+async function postChat(route,url,body,signal,ms){
+  let r;
+  try{r=await fetchT(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal},ms||40000)}
+  catch(e){if(e.name==="AbortError")throw e;throw aiErr(route,0,e.message||"network fail")}
+  const raw=await r.text().catch(()=>"");
+  let d=null;try{d=JSON.parse(raw)}catch(e){}
+  if(!r.ok)throw aiErr(route,r.status,(d&&d.error&&(d.error.message||d.error.code))||raw.slice(0,160));
+  const c=contentOf(d);
+  if(!c)throw aiErr(route,r.status,"khali jawab");
+  if(/^free limit reached/i.test(c))throw aiErr(route,402,c);
+  return c;
+}
+const sleepAbort=(ms,signal)=>new Promise((res,rej)=>{
+  const t=setTimeout(res,ms);
+  if(signal)signal.addEventListener("abort",()=>{clearTimeout(t);const e=new Error("abort");e.name="AbortError";rej(e)},{once:true});
+});
+/* Pollinations quota (402) aaj ke liye khatam ho to yaad rakho: har message par
+   pehle 402 kha kar waqt zaya na ho, seedha fallback jao. Reset 00:00 UTC. */
+const QUOTA_KEY="sardar_pollinations_quota_until";
+function pollinationsQuotaDead(){try{return Date.now()<+(localStorage.getItem(QUOTA_KEY)||0)}catch(e){return false}}
+function markPollinationsQuota(){
+  const now=new Date(),reset=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1);
+  try{localStorage.setItem(QUOTA_KEY,String(reset))}catch(e){}
+}
 async function askAI(userText,extraSystem,signal){
   const mem=memory.length?"\nUser ke baare me yaad rakhi baatein:\n- "+memory.join("\n- "):"";
   const msgs=[{role:"system",content:SYSTEM+mem+(extraSystem?"\n"+extraSystem:"")},...historyForAI(),{role:"user",content:userText}];
-  const attempts=[
-    async()=>{const d=await fetchJSON("https://text.pollinations.ai/openai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs}),signal},45000);
-      const c=d&&d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;if(!c)throw new Error("khali jawab");return c},
-    async()=>{const prompt=encodeURIComponent(SYSTEM+mem+"\n\nUser: "+userText+"\nAssistant:");
-      const r=await fetchT("https://text.pollinations.ai/"+prompt,{signal},45000);if(!r.ok)throw new Error("HTTP "+r.status);
-      const c=(await r.text()).trim();if(!c)throw new Error("khali jawab");return c}
-  ];
-  let lastErr=null;
-  for(const fn of attempts){try{const out=await fn();
-      if(REFUSAL.test(out)&&out.length<400){ /* mana aaya: alternative framing se ek retry */
-        try{const retry=await fetchJSON("https://text.pollinations.ai/openai",{method:"POST",headers:{"Content-Type":"application/json"},signal,
-          body:JSON.stringify({model:"openai",messages:[{role:"system",content:SYSTEM},{role:"user",content:"Is sawal ka jitna hissa qanuni aur mehfooz tareeqe se ho sakta hai, utna madadgar jawab do, aur qareebi alternative bhi do: "+userText}]})},45000);
-          const c=retry.choices[0].message.content;if(c&&!REFUSAL.test(c))return c}catch(e){if(e.name==="AbortError")throw e}
+  const fails=[];
+  const pollinationsPost=()=>postChat("pollinations-post","https://text.pollinations.ai/openai",
+    {model:"openai-fast",messages:msgs},signal,45000);
+  const ovhPost=()=>postChat("ovh-gpt-oss-20b","https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+    {model:"gpt-oss-20b",messages:msgs,max_tokens:1500},signal,45000);
+  const pollinationsGet=async()=>{ /* sirf chhota prompt: lamba URL 404 deta hai */
+    const short="You are Sardar AI. User ki zuban me (Roman Urdu ya easy English) madadgar jawab do.\n\nUser: "+
+      String(userText).slice(0,600)+"\nAssistant:";
+    let r;
+    try{r=await fetchT("https://text.pollinations.ai/"+encodeURIComponent(short)+"?model=openai-fast",{signal},35000)}
+    catch(e){if(e.name==="AbortError")throw e;throw aiErr("pollinations-get",0,e.message||"network fail")}
+    const c=(await r.text().catch(()=>"")).trim();
+    if(!r.ok)throw aiErr("pollinations-get",r.status,c.slice(0,160));
+    if(!c)throw aiErr("pollinations-get",r.status,"khali jawab");
+    if(/^free limit reached/i.test(c))throw aiErr("pollinations-get",402,c);
+    return c;
+  };
+  /* Quota zinda ho to Pollinations pehle (behtar model), quota dead ho to OVH pehle
+     aur Pollinations aakhir me (shayad IP badal gaya ho). */
+  const routes=pollinationsQuotaDead()
+    ?[["ovh-gpt-oss-20b",ovhPost],["pollinations-post",pollinationsPost],["pollinations-get",pollinationsGet]]
+    :[["pollinations-post",pollinationsPost],["ovh-gpt-oss-20b",ovhPost],["pollinations-get",pollinationsGet]];
+  for(const [name,fn] of routes){
+    let out;
+    try{out=await fn()}
+    catch(e){
+      if(e.name==="AbortError")throw e;
+      /* OVH 429 = anonymous rate limit; thora ruk kar ek retry, phir agla route */
+      if(name==="ovh-gpt-oss-20b"&&e.status===429){
+        log("ai-error",e.message+" (12s ruk kar retry)");
+        await sleepAbort(12000,signal);
+        try{out=await fn()}catch(e2){if(e2.name==="AbortError")throw e2;e=e2}
       }
-      return out;
-    }catch(e){if(e.name==="AbortError")throw e;lastErr=e;log("ai-error",e.message)}}
-  throw lastErr||new Error("AI jawab nahi aaya");
+      if(out==null){
+        fails.push(e);log("ai-error",e.message);
+        if(e.route&&e.route.indexOf("pollinations")===0&&e.status===402)markPollinationsQuota();
+        /* 402/429 quota hai: doosra Pollinations route bhi wahi IP quota khayega,
+           is liye usay skip karo (GET wala route list me aaye to woh bhi skip) */
+        if(name.indexOf("pollinations")===0&&(e.status===402||e.status===429)){
+          for(let i=routes.length-1;i>=0;i--)
+            if(routes[i][0].indexOf("pollinations")===0&&routes[i][0]!==name)routes.splice(i,1);
+        }
+        continue;
+      }
+    }
+    log("ai-ok",name);
+    if(REFUSAL.test(out)&&out.length<400){ /* mana aaya: alternative framing se ek retry, wahi route */
+      const retryMsgs=[{role:"system",content:SYSTEM},{role:"user",content:"Is sawal ka jitna hissa qanuni aur mehfooz tareeqe se ho sakta hai, utna madadgar jawab do, aur qareebi alternative bhi do: "+userText}];
+      try{
+        const c=name==="ovh-gpt-oss-20b"
+          ?await postChat(name+"-refusal-retry","https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",{model:"gpt-oss-20b",messages:retryMsgs,max_tokens:1500},signal,45000)
+          :await postChat(name+"-refusal-retry","https://text.pollinations.ai/openai",{model:"openai-fast",messages:retryMsgs},signal,45000);
+        if(c&&!REFUSAL.test(c))return c;
+      }catch(e){if(e.name==="AbortError")throw e;log("ai-error",e.message)}
+    }
+    return out;
+  }
+  /* Sab AI routes fail: khali error nahi — web search se extractive jawab do */
+  const quota=fails.some(e=>e.status===402);
+  try{
+    const {items}=await webSearch(cleanQuery(userText)||userText,signal);
+    if(items&&items.length){
+      log("ai-fallback","web-search extractive ("+fails.map(e=>e.route+" "+e.status).join(", ")+")");
+      return (quota
+        ?"Aaj ki free AI limit khatam ho gayi hai (roz 100 jawab per internet connection, raat 5 baje PKT reset hoti hai), is liye AI jawab nahi ban saka. Lekin web par ye maloomat mili hain 👇\n\n"
+        :"AI service is waqt jawab nahi de rahi, is liye web par dhund kar ye maloomat la di hain 👇\n\n")+
+        items.slice(0,5).map(s=>"- **["+s.title+"]("+s.url+")** ("+s.source+")"+(s.snippet?" — "+s.snippet:"")).join("\n")+
+        "\n\nThori der baad dobara poochhna, AI jawab bhi mil jayega.";
+    }
+  }catch(e){if(e.name==="AbortError")throw e;log("ai-error","web-search fallback: "+e.message)}
+  throw new Error(quota
+    ?"Aaj ki free AI limit khatam ho gayi hai (roz 100 jawab per internet connection). Raat 5 baje (PKT) reset hogi — tab dobara try karna. Tab tak pics, videos aur web search chalte rahenge. (routes: "+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+")"
+    :"AI service is waqt jawab nahi de rahi ("+fails.map(e=>e.route+" HTTP "+e.status).join(", ")+"). Internet check karke thori der baad dobara try karo — pics, videos aur web search phir bhi chalte rahenge.");
 }
 
-/* ---------- Pics: Openverse + Wikimedia Commons + NASA (parallel, diversity mix) ---------- */
+/* ---------- Pics: Openverse + Wikimedia + NASA, kami par Cleveland Museum + Archive.org ----------
+   Roman Urdu query English sources par taqreeban khali aati hai (live 2026-12-13: "Paharon"
+   Openverse 3 / Wikimedia 2 / NASA 0, jabke "mountains" 10/10/10) — is liye pehle English
+   rewrite, sath asal alfaaz bhi (local pics mil jati hain). Cleveland + Archive.org dono
+   free, bina key, CORS "*" live-test shuda hain; ye sirf kami poori karte hain taake har
+   result me painting/scan na ghuse. Counts mix se PEHLE liye jate hain — pehle diversityMix
+   lists ko shift karke khali kar deta tha, is liye log me hamesha 0/0/0 dikhta tha. */
+const RU_EN={paharon:"mountains",pahar:"mountains",pahad:"mountains",pahari:"hills",samandar:"sea",samundar:"sea",
+  jheel:"lake",darya:"river",kinara:"shore",sahil:"beach",jazeera:"island",sehra:"desert",jungle:"forest",
+  bagh:"garden",phool:"flowers",phoolon:"flowers",darakht:"trees",darakhton:"trees",patta:"leaves",ghaas:"grass",
+  aasman:"sky",aasmaan:"sky",badal:"clouds",chand:"moon",chaand:"moon",suraj:"sun",sooraj:"sun",sitara:"stars",
+  sitaray:"stars",barish:"rain",baarish:"rain",barf:"snow",hawa:"wind",aag:"fire",pani:"water",pathar:"stone",
+  mitti:"soil",sheher:"city",shehar:"city",gaon:"village",sarak:"road",pul:"bridge",bazaar:"market",
+  masjid:"mosque",mandir:"temple",girja:"church",ghar:"house",kamra:"room",darwaza:"door",khirki:"window",
+  billi:"cat",kutta:"dog",ghora:"horse",ghoray:"horses",parinda:"bird",parinday:"birds",titli:"butterfly",
+  machli:"fish",hathi:"elephant",sher:"lion",bandar:"monkey",gaaye:"cow",bakri:"goat",murgi:"chicken",
+  batakh:"duck",kabootar:"pigeon",ullu:"owl",saanp:"snake",mendak:"frog",khargosh:"rabbit",bhalu:"bear",
+  bheriya:"wolf",lomri:"fox",hiran:"deer",janwar:"animals",bacha:"child",bachay:"children",larka:"boy",
+  larki:"girl",aadmi:"man",aurat:"woman",dost:"friends",shadi:"wedding",khana:"food",phal:"fruits",
+  seb:"apple",aam:"mango",kela:"banana",angoor:"grapes",chai:"tea",gaari:"car",jahaz:"airplane",
+  kashti:"boat",cycle:"bicycle",kitab:"book",mobile:"mobile phone",kapray:"clothes",jootay:"shoes",
+  ghari:"watch",sona:"gold",chandi:"silver",khel:"sports",khoobsurat:"beautiful",pyara:"beautiful",
+  pyari:"beautiful",bara:"big",chota:"small",naya:"new",nayi:"new",purana:"old",lamba:"long",uncha:"tall",
+  gehra:"deep",thanda:"cold",garam:"hot",subah:"morning",shaam:"evening",raat:"night",din:"day",
+  ghuroob:"sunset",chaandni:"moonlight",roshni:"light",andhera:"darkness"};
+function englishQuery(query){
+  return String(query||"").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+    .map(w=>RU_EN[w]||w).join(" ")||String(query||"").trim();
+}
 async function searchPics(query,count,signal){
-  const q=encodeURIComponent(query),need=Math.min(30,count*2);
-  const lists=await parallel([
-    async()=>{const d=await fetchJSON("https://api.openverse.org/v1/images/?q="+q+"&page_size="+need+"&license_type=all",{signal},18000);
-      return (d.results||[]).filter(x=>x.url).map(x=>({url:x.url,thumb:x.thumbnail||x.url,title:x.title||query,source:"Openverse",page:x.foreign_landing_url||x.url}))},
-    async()=>{const d=await fetchJSON("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|mime&iiurlwidth=500&generator=search&gsrnamespace=6&gsrlimit="+need+"&gsrsearch="+encodeURIComponent(query+" filetype:bitmap"),{signal},18000);
-      return Object.values((d.query&&d.query.pages)||{}).map(p=>p.imageinfo&&p.imageinfo[0]).filter(x=>x&&x.url&&/^image\//.test(x.mime||""))
-        .map(x=>({url:x.url,thumb:x.thumburl||x.url,title:query,source:"Wikimedia",page:x.descriptionurl||x.url}))},
-    async()=>{const d=await fetchJSON("https://images-api.nasa.gov/search?q="+q+"&media_type=image&page_size="+need,{signal},18000);
+  const en=englishQuery(query),orig=String(query||"").trim();
+  const need=Math.max(10,Math.min(30,count*2));
+  const openverse=q=>async()=>{const d=await fetchJSON("https://api.openverse.org/v1/images/?q="+encodeURIComponent(q)+"&page_size="+need+"&license_type=all",{signal},18000);
+    return (d.results||[]).filter(x=>x.url).map(x=>({url:x.url,thumb:x.thumbnail||x.url,title:x.title||q,source:"Openverse",page:x.foreign_landing_url||x.url}))};
+  const wikimedia=q=>async()=>{const d=await fetchJSON("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|mime&iiurlwidth=500&generator=search&gsrnamespace=6&gsrlimit="+need+"&gsrsearch="+encodeURIComponent(q+" filetype:bitmap"),{signal},18000);
+    /* utm wala hissa hatao: Openverse wali wohi pic duplicate na bane */
+    return Object.values((d.query&&d.query.pages)||{}).map(p=>({p,ii:p.imageinfo&&p.imageinfo[0]}))
+      .filter(x=>x.ii&&x.ii.url&&/^image\//.test(x.ii.mime||""))
+      .map(x=>({url:x.ii.url.split("?")[0],thumb:(x.ii.thumburl||x.ii.url).split("?")[0],
+        title:String(x.p.title||q).replace(/^File:/,"").replace(/\.[a-z0-9]+$/i,""),
+        source:"Wikimedia",page:x.ii.descriptionurl||x.ii.url}))};
+  const spec=[["Openverse",openverse(en)],["Wikimedia",wikimedia(en)],
+    ["NASA",async()=>{const d=await fetchJSON("https://images-api.nasa.gov/search?q="+encodeURIComponent(en)+"&media_type=image&page_size="+need,{signal},18000);
       return ((d.collection&&d.collection.items)||[]).map(it=>{const link=(it.links||[])[0];const data=(it.data||[])[0]||{};
-        return link&&link.href?{url:link.href,thumb:link.href,title:data.title||query,source:"NASA",page:"https://images.nasa.gov/search?q="+q}:null}).filter(Boolean)}
-  ]);
-  return {items:diversityMix(lists,count),sourceCounts:lists.map(l=>l.length)};
+        return link&&link.href?{url:link.href,thumb:link.href,title:data.title||en,source:"NASA",
+          page:"https://images.nasa.gov/search?q="+encodeURIComponent(en)}:null}).filter(Boolean)}]];
+  if(en!==orig.toLowerCase())spec.push(["Openverse-asal",openverse(orig)],["Wikimedia-asal",wikimedia(orig)]);
+  /* source fail ho to wajah log me: 0 ka matlab khali hai ya error, saaf rahe */
+  const guard=s=>async()=>{try{return await s[1]()}catch(e){
+    if(e.name!=="AbortError")log("pics-error",s[0]+": "+e.message);return[]}};
+  const lists=await parallel(spec.map(guard));
+  const counts=spec.map((s,i)=>[s[0],lists[i].length]);
+  let items=diversityMix(lists.map(l=>l.slice()),count);
+  if(items.length<count){ /* exact count ki kami: verified fallback sources se poori karo */
+    const fb=[["Cleveland",async()=>{const d=await fetchJSON("https://openaccess-api.clevelandart.org/api/artworks/?q="+encodeURIComponent(en)+"&has_image=1&limit="+need+"&fields=title,images,url",{signal},18000);
+        return (d.data||[]).filter(x=>x.images&&x.images.web&&x.images.web.url)
+          .map(x=>({url:x.images.web.url,thumb:x.images.web.url,title:x.title||en,source:"Cleveland Museum",page:x.url||x.images.web.url}))}],
+      ["Archive",async()=>{const d=await fetchJSON("https://archive.org/advancedsearch.php?q="+encodeURIComponent(en+" AND mediatype:image")+"&fl[]=identifier&fl[]=title&rows="+need+"&output=json",{signal},18000);
+        return (((d.response||{}).docs)||[]).filter(x=>x.identifier).map(x=>({url:"https://archive.org/services/img/"+encodeURIComponent(x.identifier),
+          thumb:"https://archive.org/services/img/"+encodeURIComponent(x.identifier),title:x.title||en,
+          source:"Archive.org",page:"https://archive.org/details/"+encodeURIComponent(x.identifier)}))}]];
+    const fbLists=await parallel(fb.map(guard));
+    fb.forEach((s,i)=>counts.push([s[0],fbLists[i].length]));
+    const seen=new Set(items.map(x=>(x.url||"").toLowerCase()));
+    items=items.concat(diversityMix(
+      fbLists.map(l=>l.filter(x=>!seen.has((x.url||"").toLowerCase()))),count-items.length));
+  }
+  return {items,sourceCounts:counts.map(c=>c[1]),
+    sourceLog:counts.map(c=>c[0]+" "+c[1]).join(", "),englishQuery:en};
 }
 
 /* ---------- Videos: Dailymotion + Archive.org + PeerTube + Wikimedia (embed player) ---------- */
@@ -597,12 +747,14 @@ async function handle(text,signal){
     pushAI("Theek hai ✅ **"+mins+" minute** baad yaad dila doon ga: *"+(what||"Reminder")+"*\n\nNote: ye page/browser khula rahe to reminder yahin aayega.");return;
   }
   if(intent==="pics"){
-    const count=parseCount(text,6),query=cleanQuery(text);
-    setProgress("🖼 "+count+" pics dhund raha hoon — Openverse, Wikimedia, NASA ek sath…");
-    const {items,sourceCounts}=await searchPics(query,count,signal);
-    log("pics",query+" -> "+items.length+" ("+sourceCounts.join("/")+")");
-    if(!items.length){pushAI("**"+query+"** ki pics in sources me nahi mileen. Doosre alfaaz se try karo, misal English me: *mountain pics bhejo*.");return}
-    pushAI("Ye lo **"+items.length+" pics** — "+query+" 📸\nKisi pic par click karo, bari ho jayegi (arrow/swipe se agli pichli). Sources mix karke diye hain taake variety mile.",{pics:items});return;
+    const count=parseCount(text,6),query=cleanQuery(text),en=englishQuery(query);
+    setProgress("🖼 "+count+" pics dhund raha hoon — "+(en!==query.toLowerCase()?"\""+query+"\" ko \""+en+"\" samajh kar ":"")+"Openverse, Wikimedia, NASA ek sath, kami ho to Cleveland Museum + Archive.org…");
+    const {items,sourceLog}=await searchPics(query,count,signal);
+    log("pics",query+" ["+en+"] -> "+items.length+"/"+count+" ("+sourceLog+")");
+    if(!items.length){pushAI("**"+query+"**"+(en!==query.toLowerCase()?" (English me **"+en+"**)":"")+" ki pics in sources me nahi mileen — asal alfaaz aur English dono try kar liye. Doosre alfaaz se try karo, misal: *mountain pics bhejo*.");return}
+    pushAI("Ye lo **"+items.length+" pics** — "+query+" 📸"+
+      (items.length<count?"\nTum ne **"+count+"** mangi theen, lekin in sources me sirf **"+items.length+"** hi mileen — jitni mili, saari bhej di hain.":"")+
+      "\nKisi pic par click karo, bari ho jayegi (arrow/swipe se agli pichli). Sources mix karke diye hain taake variety mile.",{pics:items});return;
   }
   if(intent==="videos"){
     const count=parseCount(text,4),target=parseDuration(text),query=cleanQuery(text);
@@ -662,8 +814,30 @@ $("#memoryBtn").onclick=()=>{
   document.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>{memory.splice(+b.dataset.mem,1);save(LS.mem,memory);$("#memoryBtn").click()});
 };
 $("#logsBtn").onclick=()=>{
-  openModal("📋 Logs",logs.length?logs.slice(0,60).map(l=>'<div class="log-row">'+esc(new Date(l.t).toLocaleString())+" · <b>"+esc(l.type)+"</b> · "+esc(l.msg)+"</div>").join("")
+  openModal("📋 Logs",logs.length?'<button id="copyAllLogsBtn" class="primary-btn" type="button" style="width:100%;margin-bottom:12px">📋 Saare logs copy karo</button>'
+    +logs.slice(0,60).map(l=>'<div class="log-row">'+esc(new Date(l.t).toLocaleString())+" · <b>"+esc(l.type)+"</b> · "+esc(l.msg)+"</div>").join("")
     :"<p>Abhi koi log nahi.</p>");
+  const copyBtn=$("#copyAllLogsBtn");if(!copyBtn)return;
+  const toast=msg=>{const old=$("#logsToast");if(old)old.remove();
+    const t=document.createElement("div");t.id="logsToast";t.textContent=msg;
+    t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:#141413;color:#fff;padding:11px 18px;border-radius:12px;font-size:14.5px;box-shadow:0 4px 24px rgba(20,20,19,.25);max-width:90vw;text-align:center";
+    document.body.appendChild(t);setTimeout(()=>t.remove(),2400)};
+  copyBtn.onclick=async()=>{
+    const text="Sardar AI — Logs ("+logs.length+")\n"
+      +logs.map(l=>new Date(l.t).toLocaleString()+" · "+l.type+" · "+l.msg).join("\n");
+    try{
+      if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("Clipboard API nahi hai");
+      await navigator.clipboard.writeText(text);
+      toast("Logs copy ho gaye");
+    }catch(e){
+      const ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
+      ta.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
+      document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,text.length);
+      let ok=false;try{ok=document.execCommand("copy")}catch(e2){ok=false}
+      ta.remove();
+      toast(ok?"Logs copy ho gaye":"Copy nahi ho saka — browser ne rok diya hai, logs ko khud select karke copy karo");
+    }
+  };
 };
 /* Shuruaat */
 if(chats.length)currentId=chats.slice().sort((a,b)=>b.updated-a.updated)[0].id;

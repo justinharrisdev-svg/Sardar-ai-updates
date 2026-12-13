@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4005",
-  "versionCode": 20,
+  "versionName": "2.4006",
+  "versionCode": 21,
   "apkParts": [
     "SardarAI.apk.b64.001",
     "SardarAI.apk.b64.002",
@@ -12,6 +12,6 @@
     "SardarAI.apk.b64.008",
     "SardarAI.apk.b64.009"
   ],
-  "sha256": "74e97ce530818d657b66feb2be54dceced5aa0e818fd2dcb2eea118a80c7fb76",
-  "notes": "Home page suggestion badal di."
+  "sha256": "d3a51e4c2f782ea9459f6482ba573ae0e1439ede12308c6f6288a67d7cd97c04",
+  "notes": "404 page kabhi nahi dikhega, AI/pics fix, logs copy button."
 }
