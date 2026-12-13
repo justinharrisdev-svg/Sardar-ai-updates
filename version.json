@@ -1,6 +1,18 @@
 {
-  "versionName": "2.1",
-  "versionCode": 12,
+  "versionName": "2.3",
+  "versionCode": 14,
   "apkUrl": "https://raw.githubusercontent.com/justinharrisdev-svg/sardar-ai-updates/main/SardarAI.apk",
-  "notes": "Websites se videos nikalna behtar, multiple sites se videos aur pics mix."
+  "apkParts": [
+    "SardarAI.apk.b64.001",
+    "SardarAI.apk.b64.002",
+    "SardarAI.apk.b64.003",
+    "SardarAI.apk.b64.004",
+    "SardarAI.apk.b64.005",
+    "SardarAI.apk.b64.006",
+    "SardarAI.apk.b64.007",
+    "SardarAI.apk.b64.008",
+    "SardarAI.apk.b64.009"
+  ],
+  "sha256": "4ef94b46553cef89c76282c673b90d3ccd08194140ebc54669334a3e082d1bc3",
+  "notes": "Parallel searching bohat fast, full open searching, AI kam mana karegi."
 }
