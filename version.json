@@ -1,6 +1,6 @@
 {
-  "versionName": "2.3",
-  "versionCode": 14,
+  "versionName": "2.4",
+  "versionCode": 15,
   "apkUrl": "https://raw.githubusercontent.com/justinharrisdev-svg/sardar-ai-updates/main/SardarAI.apk",
   "apkParts": [
     "SardarAI.apk.b64.001",
@@ -13,6 +13,6 @@
     "SardarAI.apk.b64.008",
     "SardarAI.apk.b64.009"
   ],
-  "sha256": "4ef94b46553cef89c76282c673b90d3ccd08194140ebc54669334a3e082d1bc3",
-  "notes": "Parallel searching bohat fast, full open searching, AI kam mana karegi."
+  "sha256": "3d4c332fd122e89d2df741170dc9f6f056962b487d4d70cc7b7732f0515bbddc",
+  "notes": "Home page suggestion badal di."
 }
