@@ -1,7 +1,6 @@
 {
-  "versionName": "2.4002",
-  "versionCode": 17,
-  "apkUrl": "https://raw.githubusercontent.com/justinharrisdev-svg/sardar-ai-updates/main/SardarAI.apk",
+  "versionName": "2.4003",
+  "versionCode": 18,
   "apkParts": [
     "SardarAI.apk.b64.001",
     "SardarAI.apk.b64.002",
@@ -13,6 +12,6 @@
     "SardarAI.apk.b64.008",
     "SardarAI.apk.b64.009"
   ],
-  "sha256": "d4bcf1a500df31f2466a9d0c2e4b686617257d1936403319c9c99ac8cabd504b",
-  "notes": "Home page suggestion badal di."
+  "sha256": "e10b02382ae09b2317cbecb111f9669db6cc396bc2327121c0a6ac89a674b585",
+  "notes": "Update toast aur progress bar, auto download."
 }
