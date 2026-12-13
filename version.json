@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4004",
-  "versionCode": 19,
+  "versionName": "2.4005",
+  "versionCode": 20,
   "apkParts": [
     "SardarAI.apk.b64.001",
     "SardarAI.apk.b64.002",
@@ -12,6 +12,6 @@
     "SardarAI.apk.b64.008",
     "SardarAI.apk.b64.009"
   ],
-  "sha256": "f9ffb15fc29e0fcefb86403bd1fcefaed8b803c6eb020065c37582bda6df4727",
-  "notes": "Server wali app: updates direct, install confirm nahi."
+  "sha256": "74e97ce530818d657b66feb2be54dceced5aa0e818fd2dcb2eea118a80c7fb76",
+  "notes": "Home page suggestion badal di."
 }
